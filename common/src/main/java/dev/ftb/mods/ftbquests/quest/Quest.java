@@ -29,6 +29,8 @@ import dev.ftb.mods.ftbquests.util.ConfigQuestObject;
 import dev.ftb.mods.ftbquests.util.FTBQCodecs;
 import dev.ftb.mods.ftbquests.util.ProgressChange;
 import dev.ftb.mods.ftbquests.util.TextUtils;
+import dev.ftb.mods.ftbquests.util.component.PageBreakContentLine;
+import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -50,8 +52,6 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public final class Quest extends QuestObject implements Movable, Excludable, DependencyLineSettings {
-	public static final String PAGEBREAK_CODE = "{@pagebreak}";
-
 	public static final StreamCodec<FriendlyByteBuf, Map<Long, Pair<Vec2d, Vec2d>>> CONTROL_POINTS_STREAM_CODEC
 			= ByteBufCodecs.map(HashMap::new, ByteBufCodecs.VAR_LONG, FTBQCodecs.pair(Vec2d.STREAM_CODEC, Vec2d.STREAM_CODEC));
 
@@ -88,7 +88,7 @@ public final class Quest extends QuestObject implements Movable, Excludable, Dep
 	private VisualPreset cachedPreset;
 
 	private Component cachedSubtitle = null;
-	private List<Component> cachedDescription = null;
+	private List<QuestDescriptionLine> cachedDescription = null;
 	private boolean ignoreRewardBlocking;
 	private ProgressionMode progressionMode;
 	private final Set<Long> dependantIDs;
@@ -902,13 +902,13 @@ public final class Quest extends QuestObject implements Movable, Excludable, Dep
 	@Environment(EnvType.CLIENT)
 	public Component getSubtitle() {
 		if (cachedSubtitle == null) {
-			cachedSubtitle = TextUtils.parseRawText(getRawSubtitle(), holderLookup());
+			cachedSubtitle = TextUtils.parseRawTextAsComponent(getRawSubtitle(), holderLookup());
 		}
 		return cachedSubtitle;
 	}
 
 	@Environment(EnvType.CLIENT)
-	public List<Component> getDescription() {
+	public List<QuestDescriptionLine> getDescription() {
 		if (cachedDescription == null) {
 			cachedDescription = getRawDescription().stream().map(str -> TextUtils.parseRawText(str, holderLookup())).toList();
 		}
@@ -1239,11 +1239,11 @@ public final class Quest extends QuestObject implements Movable, Excludable, Dep
 	public List<Pair<Integer,Integer>> buildDescriptionIndex() {
 		List<Pair<Integer,Integer>> index = new ArrayList<>();
 
-		List<String> rawDescription = getRawDescription();
+		List<QuestDescriptionLine> rawDescription = getDescription();
 
 		int l1 = 0;
 		for (int l2 = l1; l2 < rawDescription.size(); l2++) {
-			if (rawDescription.get(l2).equals(PAGEBREAK_CODE)) {
+			if (rawDescription.get(l2) instanceof PageBreakContentLine) {
 				index.add(Pair.of(l1, l2 - 1));
 				l1 = l2 + 1;
 			}

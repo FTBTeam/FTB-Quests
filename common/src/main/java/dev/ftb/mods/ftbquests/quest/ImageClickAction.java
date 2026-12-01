@@ -1,8 +1,10 @@
 package dev.ftb.mods.ftbquests.quest;
 
 import com.google.common.base.Preconditions;
+import com.google.common.base.Splitter;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.architectury.fluid.FluidStack;
 import dev.ftb.mods.ftblibrary.FTBLibrary;
 import dev.ftb.mods.ftblibrary.config.NameMap;
 import dev.ftb.mods.ftblibrary.integration.docsmod.DocsModRegistry;
@@ -19,7 +21,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.StringUtils;
 
@@ -102,10 +103,32 @@ public record ImageClickAction(ActionType actionType, String actionData) {
     }
 
     private static void showRecipes(String itemIdStr) {
-        ResourceLocation id = ResourceLocation.parse(itemIdStr);
-        Item item = BuiltInRegistries.ITEM.get(id);
-        if (item != null) {
-            FTBQuests.getRecipeModHelper().showRecipes(new ItemStack(item));
+        if (!itemIdStr.contains("&")) {
+            itemIdStr = "id=" + itemIdStr;
+        }
+        var map = Splitter.on("&").withKeyValueSeparator("=").split(itemIdStr);
+        if (!map.containsKey("id")) return;
+
+        ResourceLocation id = ResourceLocation.tryParse(map.get("id"));
+        if (id == null) return;
+
+        String type = map.getOrDefault("type", "item");
+        String recipeType = map.getOrDefault("recipe_type", "");
+
+        if (type.equals("item")) {
+            var stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
+                if (recipeType.isEmpty()) {
+                    FTBQuests.getRecipeModHelper().showRecipes(stack);
+                } else {
+                    FTBQuests.getRecipeModHelper().showRecipesOfType(stack, ResourceLocation.parse(recipeType));
+                }
+        } else if (type.equals("fluid")) {
+            var stack = FluidStack.create(BuiltInRegistries.FLUID.get(id), FluidStack.bucketAmount());
+            if (recipeType.isEmpty()) {
+                FTBQuests.getRecipeModHelper().showRecipes(stack);
+            } else {
+                FTBQuests.getRecipeModHelper().showRecipesOfType(stack, ResourceLocation.parse(recipeType));
+            }
         }
     }
 

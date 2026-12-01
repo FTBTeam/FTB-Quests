@@ -1,45 +1,90 @@
 package dev.ftb.mods.ftbquests.util;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import dev.ftb.mods.ftblibrary.util.StringUtils;
 import dev.ftb.mods.ftblibrary.util.client.ClientTextComponentUtils;
+import dev.ftb.mods.ftbquests.util.component.ImageContentLine;
+import dev.ftb.mods.ftbquests.util.component.PageBreakContentLine;
+import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
+import dev.ftb.mods.ftbquests.util.component.TextContentLine;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import org.apache.commons.lang3.text.translate.UnicodeUnescaper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
 public class TextUtils {
-    // deprecated in apache commons, but we don't have apache commons text available here
+    // deprecated in Apache Commons, but we don't have Apache Commons text available here
     @SuppressWarnings("deprecation")
     private static final UnicodeUnescaper UNESCAPER = new UnicodeUnescaper();
 
     /**
-     * Parse some rich text into a Component. Use vanilla-style raw JSON if applicable, fall back to old-style FTB
-     * Quests rich text otherwise. (FTB Quests rich text is more concise, raw JSON is much more powerful)
+     * Parse some rich text into a Component. Use vanilla-style raw JSON or custom FTB content objects if applicable,
+     * fall back to old-style FTB Quests rich text otherwise. (FTB Quests rich text is more concise, raw JSON is much
+     * more powerful)
      *
      * @param str the raw string to parse
      * @return a component, which could be the error message if parsing failed
      */
-    public static Component parseRawText(String str, HolderLookup.Provider provider) {
+    public static QuestDescriptionLine parseRawText(String str, HolderLookup.Provider provider) {
         String str2 = str.trim();
+
+        // some legacy handling
+        if (str2.startsWith("{image:") && str2.endsWith("}")) {
+            return ImageContentLine.fromLegacy(str2.substring(1, str.length() - 1));
+        } else if (str2.startsWith("{open_url:") && str2.endsWith("}")) {
+            return new TextContentLine(createOpenUrl(str2, provider));
+        } else if (str2.equals("{@pagebreak}")) {
+            return PageBreakContentLine.INSTANCE;
+        }
+
         if (str2.startsWith("[") && str2.endsWith("]") || str2.startsWith("{") && str2.endsWith("}")) {
-            // could be JSON raw text, but not for definite...
+            // might be JSON?
             try {
-                MutableComponent res = Component.Serializer.fromJson(UNESCAPER.translate(str2), provider);
-                if (res != null) {
-                    return res;
+                JsonElement json = JsonParser.parseString(UNESCAPER.translate(str2));
+
+                // check for custom FTB contents
+                if (json instanceof JsonObject o && o.has(QuestDescriptionLine.FTB_CUSTOM_TYPE_KEY)) {
+                    return QuestDescriptionLine.CODEC.parse(provider.createSerializationContext(JsonOps.INSTANCE), json)
+                            .getOrThrow(JsonParseException::new);
                 }
-            } catch (JsonParseException ignored) {
+
+                // should be minecraft raw json text, hopefully!
+                MutableComponent res = Component.Serializer.fromJson(json, provider);
+                if (res != null) {
+                    return new TextContentLine(res);
+                }
+            } catch (JsonParseException ex) {
+                return new TextContentLine(Component.literal("<Error> ").withStyle(ChatFormatting.RED)
+                        .append(Component.literal(str2).withStyle(Style.EMPTY
+                                .withItalic(true)
+                                .withColor(ChatFormatting.GOLD)
+                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(ex.getMessage())))
+                        )));
             }
         }
-        return ClientTextComponentUtils.parse(UNESCAPER.translate(str));
+
+        // simple text line possibly using old-style FTB markup
+        return new TextContentLine(ClientTextComponentUtils.parse(UNESCAPER.translate(str)));
+    }
+
+    public static Component parseRawTextAsComponent(String str, HolderLookup.Provider provider) {
+        var content = parseRawText(str, provider);
+        return content instanceof TextContentLine tc ?
+                tc.getComponent() :
+                Component.literal("Non text: ").append(str).withStyle(ChatFormatting.RED);
     }
 
     public static List<String> fromListTag(ListTag tag) {
@@ -70,5 +115,11 @@ public class TextUtils {
         } else if (!str.isEmpty()) {
             consumer.accept(c);
         }
+    }
+
+    private static Component createOpenUrl(String str, HolderLookup.Provider ignored) {
+        Map<String,String> map = StringUtils.splitProperties(str);
+        return ClientTextComponentUtils.parse(map.get("text")).copy()
+                .withStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, map.get("open_url"))));
     }
 }

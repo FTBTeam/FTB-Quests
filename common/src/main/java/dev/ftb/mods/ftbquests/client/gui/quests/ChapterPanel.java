@@ -441,7 +441,7 @@ public class ChapterPanel extends Panel {
 
 			chapter = c;
 			description = chapter.getRawSubtitle().stream()
-					.map(line -> TextUtils.parseRawText(line, chapter.holderLookup()).copy().withStyle(ChatFormatting.GRAY))
+					.map(line -> TextUtils.parseRawTextAsComponent(line, chapter.holderLookup()).copy().withStyle(ChatFormatting.GRAY))
 					.toList();
 			xlateWarningTitle = FTBQuestsClientConfig.HILITE_MISSING.get()
 					&& chapter.getQuestFile().getTranslationManager().hasMissingTranslation(chapter, TranslationKey.TITLE);

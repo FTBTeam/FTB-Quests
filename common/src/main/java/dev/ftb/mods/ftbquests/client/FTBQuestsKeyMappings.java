@@ -82,6 +82,7 @@ public class FTBQuestsKeyMappings {
     public static final KeyMapping KEY_GUI_ADD_PAGE_BREAK = guiPanelKey("add_page_break", InputConstants.KEY_P, KeyModifier.NONE);
     public static final KeyMapping KEY_GUI_ADD_LINE = guiPanelKey("add_line", InputConstants.KEY_L, KeyModifier.NONE);
     public static final KeyMapping KEY_GUI_ADD_IMAGE = guiPanelKey("add_image", InputConstants.KEY_I, KeyModifier.NONE);
+    public static final KeyMapping KEY_GUI_ADD_ITEM = guiPanelKey("add_item", InputConstants.KEY_I, KeyModifier.ALT);
     public static final KeyMapping KEY_GUI_EDIT_QUEST_PROPS = guiPanelKey("edit_quest_props", InputConstants.KEY_Q, KeyModifier.NONE);
 
     public static final List<KeyMapping> GUI_KEYS = List.of(
