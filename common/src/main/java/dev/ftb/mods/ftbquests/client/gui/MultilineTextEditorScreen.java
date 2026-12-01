@@ -9,7 +9,6 @@ import com.mojang.serialization.JsonOps;
 import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
 import dev.ftb.mods.ftblibrary.client.config.EditableConfigGroup;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableColor;
-import dev.ftb.mods.ftblibrary.client.config.editable.EditableImageResource;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableList;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableString;
 import dev.ftb.mods.ftblibrary.client.config.gui.EditConfigScreen;
@@ -22,7 +21,6 @@ import dev.ftb.mods.ftblibrary.client.gui.widget.*;
 import dev.ftb.mods.ftblibrary.client.gui.widget.MultilineTextBox.StringExtents;
 import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
-import dev.ftb.mods.ftblibrary.client.util.ImageComponent;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
@@ -38,7 +36,14 @@ import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.QuestObject;
 import dev.ftb.mods.ftbquests.quest.QuestObjectBase;
 import dev.ftb.mods.ftbquests.quest.QuestObjectType;
+import dev.ftb.mods.ftbquests.client.gui.quests.embedded.BaseContentsWidget;
+import dev.ftb.mods.ftbquests.client.gui.quests.embedded.FluidContentsWidget;
+import dev.ftb.mods.ftbquests.client.gui.quests.embedded.ImageContentsWidget;
+import dev.ftb.mods.ftbquests.client.gui.quests.embedded.ItemContentsWidget;
+import dev.ftb.mods.ftbquests.util.component.PageBreakContentLine;
 import dev.ftb.mods.ftbquests.util.TextUtils;
+import dev.ftb.mods.ftbquests.util.component.PageBreakContentLine;
+import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -58,6 +63,7 @@ import java.net.URI;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 public class MultilineTextEditorScreen extends BaseScreen {
@@ -79,27 +85,33 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	private final Panel outerPanel;
 	private final Panel toolbarPanel;
 	private final Panel textBoxPanel;
+	private final PreviewPanel previewPanel;
 	private final MultilineTextBox textBox;
 	private final PanelScrollBar scrollBar;
+	private final PanelScrollBar previewScrollBar;
 	private long ticksOpen = 0;  // ticks since opening (not creation), reset when gui returned to from image selector
 	private final String initialText;
 
 	private long lastChange = 0L;
 	private final Deque<HistoryElement> redoStack = new ArrayDeque<>();
 
-	private final Map<Integer,Runnable> hotKeys = Util.make(new HashMap<>(), map -> {
-		map.put(InputConstants.KEY_B, () -> insertFormatting(ChatFormatting.BOLD));
-		map.put(InputConstants.KEY_I, () -> insertFormatting(ChatFormatting.ITALIC));
-		map.put(InputConstants.KEY_U, () -> insertFormatting(ChatFormatting.UNDERLINE));
-		map.put(InputConstants.KEY_S, () -> insertFormatting(ChatFormatting.STRIKETHROUGH));
-		map.put(InputConstants.KEY_R, this::resetFormatting);
-		map.put(InputConstants.KEY_P, () -> insertAtEndOfLine("\n" + Quest.PAGEBREAK_CODE));
-		map.put(InputConstants.KEY_M, this::openImageSelector);
-		map.put(InputConstants.KEY_Z, this::undoLast);
-		map.put(InputConstants.KEY_L, this::openTextLinkInsertScreen);
-		map.put(InputConstants.KEY_H, this::openTextHoverInsertScreen);
-		map.put(InputConstants.KEY_Q, this::openQuestLinkInsertScreen);
-		map.put(InputConstants.KEY_J, this::convertToJson);
+	private final Map<Integer, Consumer<MouseButton>> hotKeys = Util.make(new HashMap<>(), map -> {
+		var provider = ClientQuestFile.getInstance().holderLookup();
+
+		map.put(InputConstants.KEY_B, _ -> insertFormatting(ChatFormatting.BOLD));
+		map.put(InputConstants.KEY_I, _ -> insertFormatting(ChatFormatting.ITALIC));
+		map.put(InputConstants.KEY_U, _ -> insertFormatting(ChatFormatting.UNDERLINE));
+		map.put(InputConstants.KEY_S, _ -> insertFormatting(ChatFormatting.STRIKETHROUGH));
+		map.put(InputConstants.KEY_R, _ -> resetFormatting());
+		map.put(InputConstants.KEY_P, _ -> insertAtEndOfLine("\n" + PageBreakContentLine.INSTANCE.asBlockComponentJson(provider)));
+		map.put(InputConstants.KEY_M, _ -> openComponentInsertion(MouseButton.RIGHT, ImageContentsWidget::createForEditing));
+		map.put(InputConstants.KEY_T, b -> openComponentInsertion(b, ItemContentsWidget::createForEditing));
+		map.put(InputConstants.KEY_F, b -> openComponentInsertion(b, FluidContentsWidget::createForEditing));
+		map.put(InputConstants.KEY_Z, _ -> undoLast());
+		map.put(InputConstants.KEY_L, _ -> openTextLinkInsertScreen());
+		map.put(InputConstants.KEY_H, _ -> openTextHoverInsertScreen());
+		map.put(InputConstants.KEY_Q, _ -> openQuestLinkInsertScreen());
+		map.put(InputConstants.KEY_J, _ -> convertToJson());
 	});
 
 	public MultilineTextEditorScreen(Component title, EditableList<String, EditableString> config, ConfigCallback callback) {
@@ -110,6 +122,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		outerPanel = new OuterPanel(this);
 		toolbarPanel = new ToolbarPanel(outerPanel);
 		textBoxPanel = new TextBoxPanel(outerPanel);
+		previewPanel = new PreviewPanel(outerPanel);
 
 		textBox = new MultilineTextBox(textBoxPanel);
 		textBox.setText(String.join("\n", Objects.requireNonNull(config.getValue())));
@@ -122,7 +135,26 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		scrollBar = new PanelScrollBar(outerPanel, ScrollBar.Plane.VERTICAL, textBoxPanel);
 		scrollBar.setScrollStep(getTheme().getFontHeight());
 
+		previewScrollBar = new PanelScrollBar(outerPanel, ScrollBar.Plane.VERTICAL, previewPanel);
+		previewScrollBar.setScrollStep(getTheme().getFontHeight());
+
 		initialText = textBox.getText();
+	}
+
+	private void refreshPreview() {
+		previewPanel.clearPending();
+		ClientQuestFile file = ClientQuestFile.getInstance();
+		var fakeQuest = new Quest(-1L, new Chapter(-1L, file, file.getDefaultChapterGroup()));
+		for (String line : textBox.getText().split("\n")) {
+			var desc = TextUtils.parseRawText(line, file.holderLookup());
+			var widget = desc.createWidget(previewPanel, fakeQuest, QuestDescriptionLine.EditCallback.NONE, true);
+			if (widget != null) {
+				if (widget instanceof BaseContentsWidget<?> e) {
+					e.layout(previewPanel.width);
+				}
+				previewPanel.addPending(widget);
+			}
+		}
 	}
 
 	private void onValueChanged(String newValue) {
@@ -143,15 +175,23 @@ public class MultilineTextEditorScreen extends BaseScreen {
 				redoStack.removeFirst();
 			}
 			lastChange = 0L;
+			refreshPreview();
 		}
+
+		previewPanel.refreshIfNeeded();
 	}
 
 	@Override
 	public boolean onInit() {
-		setWidth(getWindow().getGuiScaledWidth() / 5 * 4);
+		setWidth(getWindow().getGuiScaledWidth() / 10 * 9);
 		setHeight(getWindow().getGuiScaledHeight() / 5 * 4);
 		ticksOpen = 0L;
 		return true;
+	}
+
+	@Override
+	public void onPostInit() {
+		refreshPreview();
 	}
 
 	@Override
@@ -166,10 +206,17 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		toolbarPanel.setPosAndSize( 2, 2, width - 4, 18);
 		toolbarPanel.alignWidgets();
 
-		textBoxPanel.setPosAndSize(2, toolbarPanel.height + 4, width - 18, height - toolbarPanel.height - 6);
-		textBoxPanel.alignWidgets();
+		int divider = width * 3 / 5;
+		int yPos = toolbarPanel.height + 4;
 
-		scrollBar.setPosAndSize(width - 14, textBoxPanel.posY, 12, height - textBoxPanel.posY - 4);
+		textBoxPanel.setPosAndSize(2, yPos, divider - 16, height - yPos - 2);
+		textBoxPanel.alignWidgets();
+		scrollBar.setPosAndSize(divider - 12, textBoxPanel.posY, 10, height - textBoxPanel.posY - 4);
+
+		int panelInset = PreviewPanel.PANEL_INSET;
+		previewPanel.setPosAndSize(divider + 2 + panelInset, yPos + panelInset, width - divider - 16 - panelInset * 2, height - yPos - 2 - panelInset * 2);
+		previewPanel.alignWidgets();
+		previewScrollBar.setPosAndSize(width - 12, previewPanel.posY, 10,  previewPanel.height);
 	}
 
 	@Override
@@ -200,12 +247,12 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	@Override
 	public boolean keyReleased(Key key) {
 		// need to do this on keyReleased() so keypress doesn't pass through to any opened sub-screen
-		return executeHotkey(key.event().key(), true);
+		return executeHotkey(MouseButton.LEFT, key.event().key(), true);
 	}
 
-	private boolean executeHotkey(int keycode, boolean checkModifier) {
+	private boolean executeHotkey(MouseButton button, int keycode, boolean checkModifier) {
 		if (hotKeys.containsKey(keycode) && (!checkModifier || isHotKeyModifierPressed(keycode))) {
-			hotKeys.get(keycode).run();
+			hotKeys.get(keycode).accept(button);
 			textBox.setFocused(!anyModalPanelOpen());
 			return true;
 		}
@@ -254,7 +301,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 				if (line.startsWith("{")) {
 					newDoc.add(line);
 				} else {
-					Component parsed = TextUtils.parseRawText(line, FTBQuestsClient.holderLookup());
+					Component parsed = TextUtils.parseRawTextAsComponent(line, FTBQuestsClient.holderLookup());
 					ComponentSerialization.CODEC.encodeStart(JsonOps.INSTANCE, parsed)
 							.ifSuccess(json -> newDoc.add(canonicalizeJson(json).toString()));
 				}
@@ -268,9 +315,9 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			}
 			String thisLine = textBox.getText().substring(lineExtents.start(), lineExtents.end());
 			if (!thisLine.startsWith("{")) {
-				Component parsed = TextUtils.parseRawText(thisLine, FTBQuestsClient.holderLookup());
+				Component parsed = TextUtils.parseRawTextAsComponent(thisLine, FTBQuestsClient.holderLookup());
 				ComponentSerialization.CODEC.encodeStart(JsonOps.INSTANCE, parsed)
-						.ifSuccess(json -> replaceText(lineExtents, canonicalizeJson(json).toString()));
+						.ifSuccess(json -> replaceText(lineExtents, json.getAsString()));
 			}
 		}
 	}
@@ -357,13 +404,10 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			StringExtents lineExtents = getPhysicalLineExtents();
 			StringExtents selectionExtents = textBox.getSelected();
 
-			if (lineExtents.start() == lineExtents.end() || selectionExtents.start() == selectionExtents.end()) {
-				return;
-			}
-
 			String thisLine = textBox.getText().substring(lineExtents.start(), lineExtents.end());
-			if (thisLine.startsWith("[") && thisLine.endsWith("]")) {
-				errorToPlayer("ftbquests.gui.error.already_component");
+			if (selectionExtents.start() == selectionExtents.end() || looksLikeJsonText(thisLine)) {
+				// no selection, or the line is already a JSON component: add a new link element at the cursor
+				insertJsonElement(String.format(LINK_TEXT_TEMPLATE, "EDIT HERE", action, replacementText));
 				return;
 			}
 
@@ -385,6 +429,20 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		}
 	}
 
+	private void insertJsonElement(String element) {
+		StringExtents lineExtents = getPhysicalLineExtents();
+		String line = textBox.getText().substring(lineExtents.start(), lineExtents.end());
+
+		if (line.startsWith("{image") || line.startsWith("{@")) {
+			// old legacy crap, treat it as non-json
+			insertAtEndOfLine("\n" + element);
+			return;
+		}
+
+		int offset = textBox.cursorPos() - lineExtents.start();
+		replaceText(lineExtents, JsonLineEditor.insertElement(line, offset, element, looksLikeJsonText(line)));
+	}
+
 	private StringExtents getPhysicalLineExtents() {
 		int pos = 0;
 		String thisLine = "";
@@ -403,15 +461,21 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		QuestScreen.displayError(Component.translatable(String.format(msg, args)).withStyle(ChatFormatting.RED));
 	}
 
-	private void openImageSelector() {
+	private void openComponentInsertion(MouseButton b, Function<Panel, BaseContentsWidget<?>> function) {
 		int cursor = textBox.cursorPos();
+		boolean inline = b.isLeft();  // left button to insert inline, right button to insert block
 
-		ImageComponent component = new ImageComponent();
-		EditableConfigGroup group = ImageComponentWidget.makeEditGroup(component, accepted -> {
+		var widget = function.apply(this);
+		EditableConfigGroup group = widget.makeEditGroup(accepted -> {
 			openGui();
+			var provider = ClientQuestFile.getInstance().holderLookup();
 			if (accepted) {
-				textBox.seekCursor(Whence.ABSOLUTE, cursor);
-				insertAtEndOfLine("\n" + component);
+				if (inline) {
+					insertJsonElement(widget.getContent().asInlineComponentJson(provider));
+				} else {
+					textBox.seekCursor(Whence.ABSOLUTE, cursor);
+					insertAtEndOfLine("\n" + widget.getContent().asBlockComponentJson(provider));
+				}
 			}
 		});
 
@@ -478,6 +542,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			textBox.setValueListener(this::onValueChanged);
 			textBox.setSelecting(false);
 			textBox.seekCursor(Whence.ABSOLUTE, h.cursorPos());
+			refreshPreview();
 		}
 	}
 
@@ -493,7 +558,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 		@Override
 		public void addWidgets() {
-			addAll(List.of(toolbarPanel, textBoxPanel, scrollBar));
+			addAll(List.of(toolbarPanel, textBoxPanel, scrollBar, previewPanel, previewScrollBar));
 		}
 
 		@Override
@@ -543,6 +608,53 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		}
 	}
 
+	private static class PreviewPanel extends Panel {
+		private static final int PANEL_INSET = 4;
+
+		private final List<Widget> pending = new ArrayList<>();
+
+		public PreviewPanel(Panel parent) {
+			super(parent);
+		}
+
+		@Override
+		public void addWidgets() {
+			addAll(pending);
+			clearPending();
+		}
+
+		@Override
+		public void alignWidgets() {
+			for (Widget w : getWidgets()) {
+				if (w instanceof TextField tf) {
+					tf.setMaxWidth(width);
+					tf.reflow();
+				}
+			}
+			align(new WidgetLayout.Vertical(0, 1, 0));
+		}
+
+		@Override
+		public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+			Color4I.BLACK.withAlpha(40).draw(graphics, x - PANEL_INSET, y - PANEL_INSET, w + PANEL_INSET * 2, h + PANEL_INSET * 2);
+			GuiHelper.drawHollowRect(graphics, x - PANEL_INSET, y - PANEL_INSET, w + PANEL_INSET * 2, h + PANEL_INSET * 2, Color4I.rgb(0x800080), false);
+		}
+
+		public void clearPending() {
+			pending.clear();
+		}
+
+		public void addPending(Widget widget) {
+			pending.add(widget);
+		}
+
+		public void refreshIfNeeded() {
+			if (!pending.isEmpty()) {
+				refreshWidgets();
+			}
+		}
+	}
+
 	private class ToolbarPanel extends Panel {
 		private final ToolbarButton acceptButton, cancelButton;
 		private final ToolbarButton boldButton, italicButton, underlineButton, strikethroughButton;
@@ -550,6 +662,8 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		private final ToolbarButton resetButton;
 		private final ToolbarButton pageBreakButton;
 		private final ToolbarButton imageButton;
+		private final ToolbarButton itemButton;
+		private final ToolbarButton fluidButton;
 		private final ToolbarButton undoButton;
 		private final ToolbarButton questLinkButton;
 		private final ToolbarButton urlLinkButton;
@@ -560,61 +674,69 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			super(outerPanel);
 
 			acceptButton = new ToolbarButton(this, Component.translatable("gui.accept"), Icons.ACCEPT,
-					MultilineTextEditorScreen.this::saveAndExit)
+					mb -> MultilineTextEditorScreen.this.saveAndExit())
 					.withTooltip(hotkey("Enter", "Shift"));
 			cancelButton = new ToolbarButton(this, Component.translatable("gui.cancel"), Icons.CANCEL,
-					MultilineTextEditorScreen.this::cancel)
+					mb -> MultilineTextEditorScreen.this.cancel())
 					.withTooltip(hotkey("Escape", null));
 
 			boldButton = new ToolbarButton(this, Component.literal("B").withStyle(ChatFormatting.BOLD),
-					() -> executeHotkey(InputConstants.KEY_B, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_B, false))
 					.withTooltip(hotkey("B", "Alt"));
 			italicButton = new ToolbarButton(this, Component.literal("I").withStyle(ChatFormatting.ITALIC),
-					() -> executeHotkey(InputConstants.KEY_I, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_I, false))
 					.withTooltip(hotkey("I", "Alt"));
 			underlineButton = new ToolbarButton(this, Component.literal("U").withStyle(ChatFormatting.UNDERLINE),
-					() -> executeHotkey(InputConstants.KEY_U, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_U, false))
 					.withTooltip(hotkey("U", "Alt"));
 			strikethroughButton = new ToolbarButton(this, Component.literal("S").withStyle(ChatFormatting.STRIKETHROUGH),
-					() -> executeHotkey(InputConstants.KEY_S, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_S, false))
 					.withTooltip(hotkey("S", "Alt"));
 			colorButton = new ToolbarButton(this, Component.empty(), Icons.COLOR_RGB.withPadding(2),
-					this::openColorContextMenu);
+					mb -> openColorContextMenu());
 			urlLinkButton = new ToolbarButton(this, Component.empty(), LINK_ICON,
-					() -> executeHotkey(InputConstants.KEY_L, false))
-					.withTooltip(Component.translatable("ftbquests.gui.insert_url_link"), hotkey("L", "Alt"))
-					.withActivePredicate(this::isOkForLinkInsertion);
+					mb -> executeHotkey(mb, InputConstants.KEY_L, false))
+					.withTooltip(Component.translatable("ftbquests.gui.insert_url_link"), hotkey("L", "Alt"));
 			questLinkButton = new ToolbarButton(this, Component.literal("Q").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
-					() -> executeHotkey(InputConstants.KEY_Q, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_Q, false))
 					.withTooltip(Component.translatable("ftbquests.gui.insert_quest_link"), hotkey("Q", "Alt"))
 					.withActivePredicate(this::isOkForLinkInsertion);
 			hoverTextButton = new ToolbarButton(this, Component.literal("H").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
-					() -> executeHotkey(InputConstants.KEY_H, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_H, false))
 					.withTooltip(Component.translatable("ftbquests.gui.insert_hover_tooltip"), hotkey("H", "Alt"))
 					.withActivePredicate(this::isOkForLinkInsertion);
 			resetButton = new ToolbarButton(this, Component.empty(), CLEAR_FORMATTING_ICON,
-					() -> executeHotkey(InputConstants.KEY_R, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_R, false))
 					.withTooltip(Component.translatable("ftbquests.gui.clear_formatting"), hotkey("R", "Alt"));
 			pageBreakButton = new ToolbarButton(this, Component.empty(), ViewQuestPanel.PAGEBREAK_ICON.withPadding(2),
-					() -> executeHotkey(InputConstants.KEY_P, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_P, false))
 					.withTooltip(Component.translatable("ftbquests.gui.page_break"), hotkey("P", "Alt"));
 			imageButton = new ToolbarButton(this, Component.empty(), Icons.ART.withPadding(2),
-					() -> executeHotkey(InputConstants.KEY_M, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_M, false))
 					.withTooltip(Component.translatable("ftbquests.image"), hotkey("M", "Alt"));
+			itemButton = new ToolbarButton(this, Component.empty(), ItemIcon.getItemIcon(Items.BOOK),
+					mb -> executeHotkey(mb, InputConstants.KEY_T, false))
+					.withTooltip(Component.translatable("ftbquests.task.ftbquests.item"),
+							Component.translatable("ftbquests.gui.resource_insertion_hint").withStyle(ChatFormatting.GRAY),
+							hotkey("T", "Alt")
+					);
+			fluidButton = new ToolbarButton(this, Component.empty(), ItemIcon.getItemIcon(Items.WATER_BUCKET),
+					mb -> executeHotkey(mb, InputConstants.KEY_F, false))
+					.withTooltip(Component.translatable("ftbquests.task.ftbquests.fluid"),
+							Component.translatable("ftbquests.gui.resource_insertion_hint").withStyle(ChatFormatting.GRAY),
+							hotkey("F", "Alt")
+					);
 			undoButton = new ToolbarButton(this, Component.empty(), Icons.REFRESH,
-					() -> executeHotkey(InputConstants.KEY_Z, false))
-					.withTooltip(Component.translatable("ftbquests.gui.undo"), hotkey("Z", "Ctrl"));
+					mb -> executeHotkey(mb, InputConstants.KEY_Z, false))
+					.withTooltip(Component.translatable("ftbquests.gui.undo"), hotkey("Z", "Ctrl"))
+					.withActivePredicate(() -> redoStack.size() > 1);
 			convertButton = new ToolbarButton(this, Component.literal("{}"), Icon.empty(),
-					() -> executeHotkey(InputConstants.KEY_J, false))
+					mb -> executeHotkey(mb, InputConstants.KEY_J, false))
 					.withTooltip(
 							Component.translatable("ftbquests.gui.convert_json"),
 							Component.translatable("ftbquests.gui.convert_json.2"),
 							hotkey("J", "Alt")
 					);
-		}
-
-		private boolean isOkForLinkInsertion() {
-			return textBox.hasSelection() && !textBox.getSelectedText().contains("\n");
 		}
 
 		private static Component hotkey(String key, @Nullable String modifier) {
@@ -651,52 +773,31 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		}
 
 		@Override
-		public void tick() {
-			undoButton.setVisible(redoStack.size() > 1);
-		}
-
-		@Override
 		public void addWidgets() {
 			addAll(List.of(
 					acceptButton,
-					cancelButton,
-					boldButton,
-					italicButton,
-					underlineButton,
-					strikethroughButton,
-					colorButton,
-					questLinkButton,
-					urlLinkButton,
-					hoverTextButton,
-					resetButton,
-					pageBreakButton,
-					imageButton,
-					undoButton,
-					convertButton
+					spacer(),
+					boldButton, italicButton, underlineButton, strikethroughButton,
+					colorButton, urlLinkButton, questLinkButton, hoverTextButton, resetButton,
+					spacer(),
+					pageBreakButton, imageButton, itemButton, fluidButton,
+					spacer(),
+					undoButton, convertButton,
+					spacer(),
+					cancelButton
 			));
 		}
 
 		@Override
 		public void alignWidgets() {
-			acceptButton.setPosAndSize(1, 1, 16, 16);
+			align(new WidgetLayout.Horizontal(1, 0, 1));
 
-			boldButton.setPosAndSize(27, 1, 16, 16);
-			italicButton.setPosAndSize(43, 1, 16, 16);
-			underlineButton.setPosAndSize(59, 1, 16, 16);
-			strikethroughButton.setPosAndSize(75, 1, 16, 16);
-			colorButton.setPosAndSize(91, 1, 16, 16);
-			urlLinkButton.setPosAndSize(107, 1, 16, 16);
-			questLinkButton.setPosAndSize(123, 1, 16, 16);
-			hoverTextButton.setPosAndSize(139, 1, 16, 16);
-			resetButton.setPosAndSize(155, 1, 16, 16);
+			// TODO remove this once we have better layout system in place
+			cancelButton.setX(width - 18);
+		}
 
-			pageBreakButton.setPosAndSize(181, 1, 16, 16);
-			imageButton.setPosAndSize(197, 1, 16, 16);
-			convertButton.setPosAndSize(213, 1, 16, 16);
-
-			undoButton.setPosAndSize(239, 1, 16, 16);
-
-			cancelButton.setPosAndSize(width - 17, 1, 16, 16);
+		private Widget spacer() {
+			return Util.make(new Widget(this), w -> w.setSize(5, 5));
 		}
 
 		@Override
@@ -707,17 +808,17 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	}
 
 	private static class ToolbarButton extends SimpleTextButton {
-		private final Runnable onClick;
+		private final Consumer<MouseButton> onClick;
 		private final List<Component> tooltip = new ArrayList<>();
-		private boolean visible = true;
 		private BooleanSupplier activePredicate = () -> true;
 
-		public ToolbarButton(Panel panel, Component txt, Icon icon, Runnable onClick) {
+		public ToolbarButton(Panel panel, Component txt, Icon icon, Consumer<MouseButton> onClick) {
 			super(panel, txt, icon);
 			this.onClick = onClick;
+			setSize(16, 16);
 		}
 
-		public ToolbarButton(Panel panel, Component txt, Runnable onClick) {
+		public ToolbarButton(Panel panel, Component txt, Consumer<MouseButton> onClick) {
 			this(panel, txt, Color4I.empty(), onClick);
 		}
 
@@ -726,14 +827,10 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			return activePredicate.getAsBoolean() ? super.getTitle() : super.getTitle().copy().withStyle(ChatFormatting.DARK_GRAY);
 		}
 
-		public void setVisible(boolean visible) {
-			this.visible = visible;
-		}
-
 		@Override
 		public void onClicked(MouseButton button) {
-			if (visible && activePredicate.getAsBoolean()) {
-				onClick.run();
+			if (activePredicate.getAsBoolean()) {
+				onClick.accept(button);
 			}
 		}
 
@@ -742,9 +839,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			if (getGui().getTheme().getStringWidth(title) > 0) {
 				super.addMouseOverText(list);
 			}
-			if (visible) {
-				tooltip.forEach(list::add);
-			}
+			tooltip.forEach(list::add);
 		}
 
 		@Override
@@ -753,6 +848,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 				super.draw(graphics, theme, x, y, w, h);
 				if (!activePredicate.getAsBoolean()) {
 					IconHelper.renderIcon(Color4I.BLACK.withAlpha(128), graphics, x, y, w, h);
+				}
 				}
 			}
 		}
@@ -770,4 +866,5 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 	private record HistoryElement(String text, int cursorPos) {
 	}
+
 }

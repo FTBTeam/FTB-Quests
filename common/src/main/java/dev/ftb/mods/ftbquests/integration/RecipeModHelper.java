@@ -8,6 +8,7 @@ import dev.ftb.mods.ftblibrary.platform.fluid.FluidStack;
 import dev.ftb.mods.ftbquests.client.FTBQuestsClient;
 import dev.ftb.mods.ftbquests.quest.QuestObjectBase;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
@@ -29,6 +30,28 @@ public interface RecipeModHelper {
     }
 
     default void showRecipes(FluidStack fluid) {
+    }
+
+    /**
+     * Show a recipes for an item, limiting to recipes of a specific JEI recipe type
+     *
+     * @param stack the item
+     * @param recipeType the JEI recipe type ID
+     * @return true if such a recipe exists and was successfully shown, false otherwise
+     */
+    default boolean showRecipesOfType(ItemStack stack, Identifier recipeType) {
+        return true;
+    }
+
+    /**
+     * Show a recipes for a fluid, limiting to recipes of a specific JEI recipe type
+     *
+     * @param stack the fluid
+     * @param recipeType the JEI recipe type ID
+     * @return true if such a recipe exists and was successfully shown, false otherwise
+     */
+    default boolean showRecipesOfType(FluidStack stack, Identifier recipeType) {
+        return true;
     }
 
     default boolean isRecipeModAvailable() {

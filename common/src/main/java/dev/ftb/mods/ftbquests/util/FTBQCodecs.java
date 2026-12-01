@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import de.marhali.json5.Json5Element;
 import de.marhali.json5.Json5Object;
+import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.json5.Json5NetPacker;
 import dev.ftb.mods.ftbquests.quest.QuestObjectBase;
 import io.netty.buffer.ByteBuf;
@@ -56,6 +57,12 @@ public class FTBQCodecs {
             Json5NetPacker::pack,
             Json5NetPacker::unpack
     ).map(Json5Element::getAsJson5Object, Function.identity());
+
+    public static final Codec<Color4I> COLOR_4I_INT_CODEC = Codec.INT.xmap(Color4I::rgba, Color4I::rgba);
+    public static final Codec<Color4I> COLOR_4I_STRING_CODEC = Codec.STRING.comapFlatMap(s -> {
+        var col = Color4I.fromString(s);
+        return col.isEmpty() ? DataResult.error(() -> "invalid color: " + s) : DataResult.success(col);
+    }, Color4I::toString);
 
     public static <T, U, B extends ByteBuf> StreamCodec<B, Pair<T, U>> pair(StreamCodec<? super B, T> first, StreamCodec<? super B, U> second) {
         return StreamCodec.of(

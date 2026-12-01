@@ -124,7 +124,7 @@ public class ClientQuestFile extends BaseQuestFile {
 			if (isDisableGui() && !canEdit()) {
 				FTBQuestsClient.showErrorToast(Component.translatable("item.ftbquests.book.disabled"));
 			} else if (selfTeamData.isLocked()) {
-				Component msg = lockMessage.isEmpty() ? Component.literal("Quests locked!") : TextUtils.parseRawText(lockMessage, holderLookup());
+				Component msg = lockMessage.isEmpty() ? Component.literal("Quests locked!") : TextUtils.parseRawTextAsComponent(lockMessage, holderLookup());
 				FTBQuestsClient.showErrorToast(msg);
 			} else {
 				if (canEdit()) {

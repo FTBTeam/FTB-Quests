@@ -1,8 +1,10 @@
 package dev.ftb.mods.ftbquests.quest;
 
 import com.google.common.base.Preconditions;
+import com.google.common.base.Splitter;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.ftb.mods.ftblibrary.platform.fluid.FluidStack;
 import dev.ftb.mods.ftblibrary.FTBLibrary;
 import dev.ftb.mods.ftblibrary.api.event.client.CustomClickEvent;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
@@ -13,14 +15,12 @@ import dev.ftb.mods.ftbquests.FTBQuests;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.client.FTBQuestsClient;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
-import net.minecraft.IdentifierException;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.StringUtils;
 
@@ -106,11 +106,37 @@ public record ImageClickAction(ActionType actionType, String actionData) {
     }
 
     private static void showRecipes(String itemIdStr) {
-        try {
-            Identifier id = Identifier.parse(itemIdStr);
-            Item item = BuiltInRegistries.ITEM.get(id).orElseThrow().value();
-            FTBQuests.getRecipeModHelper().showRecipes(new ItemStack(item));
-        } catch (IdentifierException ignored) {
+        if (!itemIdStr.contains("&")) {
+            itemIdStr = "id=" + itemIdStr;
+        }
+        var map = Splitter.on("&").withKeyValueSeparator("=").split(itemIdStr);
+        if (!map.containsKey("id")) return;
+
+        Identifier id = Identifier.tryParse(map.get("id"));
+        if (id == null) return;
+
+        String type = map.getOrDefault("type", "item");
+        String recipeType = map.getOrDefault("recipe_type", "");
+        Identifier recipeTypeId = recipeType.isEmpty() ? null : Identifier.tryParse(recipeType);
+
+        if (type.equals("item")) {
+            BuiltInRegistries.ITEM.get(id).ifPresent(holder -> {
+                var stack = new ItemStack(holder.value());
+                if (recipeTypeId == null) {
+                    FTBQuests.getRecipeModHelper().showRecipes(stack);
+                } else {
+                    FTBQuests.getRecipeModHelper().showRecipesOfType(stack, recipeTypeId);
+                }
+            });
+        } else if (type.equals("fluid")) {
+            BuiltInRegistries.FLUID.get(id).ifPresent(holder -> {
+                var stack = new FluidStack(holder.value(), FluidStack.bucketFluidAmount());
+                if (recipeTypeId == null) {
+                    FTBQuests.getRecipeModHelper().showRecipes(stack);
+                } else {
+                    FTBQuests.getRecipeModHelper().showRecipesOfType(stack, recipeTypeId);
+                }
+            });
         }
     }
 
