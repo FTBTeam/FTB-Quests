@@ -559,7 +559,7 @@ public class QuestScreen extends BaseScreen {
 				deleteSelectedObjects();
 			} else {
 				Component title = Component.translatable("delete_item", Component.translatable("ftbquests.objects", selectedObjects.size()));
-				getGui().openYesNo(title, Component.empty(), this::deleteSelectedObjects);
+				getGui().openYesNoModal(title, this::deleteSelectedObjects);
 			}
 		} else {
 			getHoveredObject().ifPresent(m -> {
@@ -567,7 +567,7 @@ public class QuestScreen extends BaseScreen {
 					file.deleteObjects(List.of(m.getMovableID()));
 				} else {
 					Component title = Component.translatable("delete_item", Component.literal("'").append(m.getTitle()).append("'"));
-					getGui().openYesNo(title, Component.empty(), () -> file.deleteObjects(List.of(m.getMovableID())));
+					getGui().openYesNoModal(title, () -> file.deleteObjects(List.of(m.getMovableID())));
 				}
 			});
 		}
@@ -739,8 +739,10 @@ public class QuestScreen extends BaseScreen {
 	}
 
 	private void handleProgressChange(QuestObjectBase qob, boolean resetting) {
-		getGui().openYesNo(Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
-				qob.getTitle(),
+		getGui().openYesNoModal(List.of(
+						Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
+						qob.getTitle()
+				),
 				() -> ChangeProgressMessage.sendToServer(FTBQuestsClient.getClientPlayerData(), qob,
 						progressChange -> progressChange.setReset(resetting)));
 	}

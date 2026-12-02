@@ -129,7 +129,7 @@ public class RewardTablesScreen extends AbstractButtonListScreen {
 	@Override
 	protected void doCancel() {
 		if (changed) {
-			openYesNo(Component.translatable("ftblibrary.unsaved_changes"), Component.empty(), questScreen);
+			openYesNoModal(Component.translatable("ftblibrary.unsaved_changes"), questScreen);
 		} else {
 			questScreen.run();
 		}
