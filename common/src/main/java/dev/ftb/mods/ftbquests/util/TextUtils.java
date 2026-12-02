@@ -7,10 +7,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import dev.ftb.mods.ftblibrary.client.util.ClientTextComponentUtils;
 import dev.ftb.mods.ftblibrary.util.StringUtils;
-import dev.ftb.mods.ftbquests.util.component.ImageContentLine;
-import dev.ftb.mods.ftbquests.util.component.PageBreakContentLine;
-import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
-import dev.ftb.mods.ftbquests.util.component.TextContentLine;
+import dev.ftb.mods.ftbquests.util.component.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.ListTag;
@@ -59,8 +56,8 @@ public class TextUtils {
                 JsonElement json = JsonParser.parseString(UNESCAPER.translate(str2));
 
                 // check for custom FTB contents
-                if (json instanceof JsonObject o && o.has(QuestDescriptionLine.FTB_CUSTOM_TYPE_KEY)) {
-                    return QuestDescriptionLine.CODEC.parse(provider.createSerializationContext(JsonOps.INSTANCE), json)
+                if (json instanceof JsonObject o && o.has(ContentTypes.FTB_CUSTOM_TYPE_KEY)) {
+                    return ContentTypes.CODEC.parse(provider.createSerializationContext(JsonOps.INSTANCE), json)
                             .getOrThrow(JsonParseException::new);
                 }
 

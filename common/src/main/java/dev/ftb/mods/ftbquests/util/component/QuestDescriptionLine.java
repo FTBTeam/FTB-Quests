@@ -1,8 +1,6 @@
 package dev.ftb.mods.ftbquests.util.component;
 
 import com.google.gson.JsonElement;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import dev.ftb.mods.ftblibrary.ui.Panel;
 import dev.ftb.mods.ftblibrary.ui.Widget;
@@ -10,33 +8,11 @@ import dev.ftb.mods.ftbquests.quest.Quest;
 import net.minecraft.core.HolderLookup;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
-
 /**
  * Represents one line of a quest's description text. This may be a straightforward vanilla Component ({@link TextContentLine})
  * or an embedded image, item, fluid or some other content.
  */
 public interface QuestDescriptionLine {
-    String FTB_CUSTOM_TYPE_KEY = "ftb:custom";
-
-    Map<String, ContentType<?>> MAP = Map.of(
-            ItemContentLine.TYPE_ID, ItemContentLine.TYPE,
-            FluidContentLine.TYPE_ID, FluidContentLine.TYPE,
-            ImageContentLine.TYPE_ID, ImageContentLine.TYPE,
-            TextContentLine.TYPE_ID, TextContentLine.TYPE,
-            PageBreakContentLine.TYPE_ID, PageBreakContentLine.TYPE
-    );
-
-    Codec<ContentType<?>> TYPE_CODEC = Codec.STRING.comapFlatMap(
-            id -> {
-                ContentType<?> t = MAP.get(id);
-                return t != null ? DataResult.success(t) : DataResult.error(() -> "Unknown content type: " + id);
-            },
-            ContentType::id
-    );
-
-    Codec<QuestDescriptionLine> CODEC = TYPE_CODEC.dispatch(FTB_CUSTOM_TYPE_KEY, QuestDescriptionLine::contentType, ContentType::codec);
-
     ContentType<?> contentType();
 
     /**
@@ -44,7 +20,7 @@ public interface QuestDescriptionLine {
      * @return this content as a JSON string for inserting as a block component on its own line
      */
     default String asBlockComponentJson(HolderLookup.Provider provider) {
-        return CODEC.encodeStart(provider.createSerializationContext(JsonOps.INSTANCE), this)
+        return ContentTypes.CODEC.encodeStart(provider.createSerializationContext(JsonOps.INSTANCE), this)
                 .mapOrElse(JsonElement::toString, err -> "Error: " + err);
     }
 
