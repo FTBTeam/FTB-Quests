@@ -4,8 +4,8 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Widget;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestDescriptionTextField;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.translation.TranslationKey;
@@ -39,6 +39,7 @@ public class TextContentLine implements QuestDescriptionLine {
                 .setSpacing(Minecraft.getInstance().font.lineHeight)
                 .setMaxWidth(parent.width)
                 .setText(text);
+        field.setX(1);  // avoids italic text getting clipped on the left edge
         field.setWidth(parent.width - 1);
         return field;
     }

@@ -13,7 +13,9 @@ import dev.ftb.mods.ftblibrary.client.config.editable.EditableList;
 import dev.ftb.mods.ftblibrary.client.config.editable.EditableString;
 import dev.ftb.mods.ftblibrary.client.config.gui.EditConfigScreen;
 import dev.ftb.mods.ftblibrary.client.config.gui.EditStringConfigOverlay;
+import dev.ftb.mods.ftblibrary.client.gui.GuiHelper;
 import dev.ftb.mods.ftblibrary.client.gui.input.Key;
+import dev.ftb.mods.ftblibrary.client.gui.layout.WidgetLayout;
 import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.client.gui.theme.NordColors;
 import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
@@ -24,6 +26,7 @@ import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.Icons;
+import dev.ftb.mods.ftblibrary.icon.ItemIcon;
 import dev.ftb.mods.ftblibrary.icon.RainbowIcon;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbquests.api.FTBQuestsAPI;
@@ -32,6 +35,7 @@ import dev.ftb.mods.ftbquests.client.FTBQuestsClient;
 import dev.ftb.mods.ftbquests.client.config.EditableQuestObject;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
 import dev.ftb.mods.ftbquests.client.gui.quests.ViewQuestPanel;
+import dev.ftb.mods.ftbquests.quest.Chapter;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.QuestObject;
 import dev.ftb.mods.ftbquests.quest.QuestObjectBase;
@@ -57,6 +61,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
@@ -74,6 +79,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	private static final int MAX_UNDO = 10;
 	public static final Identifier QUEST_LINK_ACTION = FTBQuestsAPI.id("link");
 	public static final Identifier OPEN_DOCS_ACTION = FTBQuestsAPI.id("docs");
+	public static final Identifier SHOW_RECIPE_ACTION = FTBQuestsAPI.id("recipe");
 	protected static final String LINK_TEXT_TEMPLATE = """
 					{ "text": "%s", "underlined": true, "click_event": %s }""";
 	protected static final String HOVER_TEXT_TEMPLATE = """
@@ -407,7 +413,9 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			String thisLine = textBox.getText().substring(lineExtents.start(), lineExtents.end());
 			if (selectionExtents.start() == selectionExtents.end() || looksLikeJsonText(thisLine)) {
 				// no selection, or the line is already a JSON component: add a new link element at the cursor
-				insertJsonElement(String.format(LINK_TEXT_TEMPLATE, "EDIT HERE", action, replacementText));
+				StringBuilder element = new StringBuilder();
+				consumer.accept(element);
+				insertJsonElement(element.toString());
 				return;
 			}
 
@@ -635,8 +643,8 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		}
 
 		@Override
-		public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-			Color4I.BLACK.withAlpha(40).draw(graphics, x - PANEL_INSET, y - PANEL_INSET, w + PANEL_INSET * 2, h + PANEL_INSET * 2);
+		public void drawBackground(GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
+			IconHelper.renderIcon(Color4I.BLACK.withAlpha(40), graphics, x - PANEL_INSET, y - PANEL_INSET, w + PANEL_INSET * 2, h + PANEL_INSET * 2);
 			GuiHelper.drawHollowRect(graphics, x - PANEL_INSET, y - PANEL_INSET, w + PANEL_INSET * 2, h + PANEL_INSET * 2, Color4I.rgb(0x800080), false);
 		}
 
@@ -699,12 +707,10 @@ public class MultilineTextEditorScreen extends BaseScreen {
 					.withTooltip(Component.translatable("ftbquests.gui.insert_url_link"), hotkey("L", "Alt"));
 			questLinkButton = new ToolbarButton(this, Component.literal("Q").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
 					mb -> executeHotkey(mb, InputConstants.KEY_Q, false))
-					.withTooltip(Component.translatable("ftbquests.gui.insert_quest_link"), hotkey("Q", "Alt"))
-					.withActivePredicate(this::isOkForLinkInsertion);
+					.withTooltip(Component.translatable("ftbquests.gui.insert_quest_link"), hotkey("Q", "Alt"));
 			hoverTextButton = new ToolbarButton(this, Component.literal("H").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
 					mb -> executeHotkey(mb, InputConstants.KEY_H, false))
-					.withTooltip(Component.translatable("ftbquests.gui.insert_hover_tooltip"), hotkey("H", "Alt"))
-					.withActivePredicate(this::isOkForLinkInsertion);
+					.withTooltip(Component.translatable("ftbquests.gui.insert_hover_tooltip"), hotkey("H", "Alt"));
 			resetButton = new ToolbarButton(this, Component.empty(), CLEAR_FORMATTING_ICON,
 					mb -> executeHotkey(mb, InputConstants.KEY_R, false))
 					.withTooltip(Component.translatable("ftbquests.gui.clear_formatting"), hotkey("R", "Alt"));
@@ -714,13 +720,13 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			imageButton = new ToolbarButton(this, Component.empty(), Icons.ART.withPadding(2),
 					mb -> executeHotkey(mb, InputConstants.KEY_M, false))
 					.withTooltip(Component.translatable("ftbquests.image"), hotkey("M", "Alt"));
-			itemButton = new ToolbarButton(this, Component.empty(), ItemIcon.getItemIcon(Items.BOOK),
+			itemButton = new ToolbarButton(this, Component.empty(), ItemIcon.ofItem(Items.BOOK),
 					mb -> executeHotkey(mb, InputConstants.KEY_T, false))
 					.withTooltip(Component.translatable("ftbquests.task.ftbquests.item"),
 							Component.translatable("ftbquests.gui.resource_insertion_hint").withStyle(ChatFormatting.GRAY),
 							hotkey("T", "Alt")
 					);
-			fluidButton = new ToolbarButton(this, Component.empty(), ItemIcon.getItemIcon(Items.WATER_BUCKET),
+			fluidButton = new ToolbarButton(this, Component.empty(), ItemIcon.ofItem(Items.WATER_BUCKET),
 					mb -> executeHotkey(mb, InputConstants.KEY_F, false))
 					.withTooltip(Component.translatable("ftbquests.task.ftbquests.fluid"),
 							Component.translatable("ftbquests.gui.resource_insertion_hint").withStyle(ChatFormatting.GRAY),
@@ -844,12 +850,10 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 		@Override
 		public void draw(GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
-			if (visible) {
-				super.draw(graphics, theme, x, y, w, h);
-				if (!activePredicate.getAsBoolean()) {
-					IconHelper.renderIcon(Color4I.BLACK.withAlpha(128), graphics, x, y, w, h);
-				}
-				}
+			super.draw(graphics, theme, x, y, w, h);
+
+			if (!activePredicate.getAsBoolean()) {
+				IconHelper.renderIcon(Color4I.BLACK.withAlpha(128), graphics, x, y, w, h);
 			}
 		}
 

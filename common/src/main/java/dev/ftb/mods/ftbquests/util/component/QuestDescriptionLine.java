@@ -2,11 +2,11 @@ package dev.ftb.mods.ftbquests.util.component;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Widget;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import net.minecraft.core.HolderLookup;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents one line of a quest's description text. This may be a straightforward vanilla Component ({@link TextContentLine})

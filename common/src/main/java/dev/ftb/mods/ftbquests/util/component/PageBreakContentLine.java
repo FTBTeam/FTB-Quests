@@ -1,8 +1,8 @@
 package dev.ftb.mods.ftbquests.util.component;
 
 import com.mojang.serialization.MapCodec;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Widget;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftbquests.client.gui.quests.embedded.PageBreakWidget;
 import dev.ftb.mods.ftbquests.quest.Quest;
 

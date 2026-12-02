@@ -87,6 +87,10 @@ public class QuestDescriptionTextField extends TextField {
                         tag.asCompound()
                                 .flatMap(c -> c.getString("location"))
                                 .ifPresent(loc -> new ImageClickAction(ImageClickAction.ActionType.SHOW_DOCS, loc).run());
+                    } else if (customEvent.id().equals(MultilineTextEditorScreen.SHOW_RECIPE_ACTION)) {
+                        tag.asCompound()
+                                .flatMap(c -> c.getString("recipe"))
+                                .ifPresent(data -> new ImageClickAction(ImageClickAction.ActionType.SHOW_RECIPE, data).run());
                     }
                     return true;
                 }).orElse(false);

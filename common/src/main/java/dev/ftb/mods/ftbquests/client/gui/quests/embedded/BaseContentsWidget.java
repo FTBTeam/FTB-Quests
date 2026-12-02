@@ -1,16 +1,16 @@
 package dev.ftb.mods.ftbquests.client.gui.quests.embedded;
 
-import dev.ftb.mods.ftblibrary.config.ConfigCallback;
-import dev.ftb.mods.ftblibrary.config.ConfigGroup;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Widget;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
+import dev.ftb.mods.ftblibrary.client.config.EditableConfigGroup;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
 import dev.ftb.mods.ftbquests.api.FTBQuestsAPI;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.util.component.Alignment;
 import dev.ftb.mods.ftbquests.util.component.BaseResourceContentLine;
 import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 
 public abstract class BaseContentsWidget<T extends BaseResourceContentLine<?>> extends Widget {
     protected final T content;
@@ -41,8 +41,8 @@ public abstract class BaseContentsWidget<T extends BaseResourceContentLine<?>> e
         }
     }
 
-    public ConfigGroup makeEditGroup(ConfigCallback callback) {
-        ConfigGroup config = new ConfigGroup(FTBQuestsAPI.MOD_ID + ".image", callback);
+    public EditableConfigGroup makeEditGroup(ConfigCallback callback) {
+        EditableConfigGroup config = new EditableConfigGroup(FTBQuestsAPI.MOD_ID + ".image", callback);
 
         config.addInt("width", content.getWidth(), content::setWidth, 0, 1, 1000).setOrder(-5);
         config.addInt("height", content.getHeight(), content::setHeight, 0, 1, 1000).setOrder(-5);
@@ -52,7 +52,7 @@ public abstract class BaseContentsWidget<T extends BaseResourceContentLine<?>> e
     }
 
     protected final boolean maybeEditContent(MouseButton button) {
-        if (ClientQuestFile.getInstance().canEdit() && button.isRight() || Screen.hasAltDown() && button.isLeft()) {
+        if (ClientQuestFile.getInstance().canEdit() && button.isRight() || Minecraft.getInstance().hasAltDown() && button.isLeft()) {
             editCallback.edit(button.isRight(), this);
             return true;
         }

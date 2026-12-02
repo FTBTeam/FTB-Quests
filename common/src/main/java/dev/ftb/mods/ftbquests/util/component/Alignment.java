@@ -1,7 +1,7 @@
 package dev.ftb.mods.ftbquests.util.component;
 
 import com.mojang.serialization.Codec;
-import dev.ftb.mods.ftblibrary.config.NameMap;
+import dev.ftb.mods.ftblibrary.util.NameMap;
 import net.minecraft.util.StringRepresentable;
 
 public enum Alignment implements StringRepresentable {

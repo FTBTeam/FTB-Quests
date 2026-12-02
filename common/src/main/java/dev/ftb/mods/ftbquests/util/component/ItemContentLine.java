@@ -5,14 +5,17 @@ import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Widget;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftbquests.client.gui.quests.embedded.ItemContentsWidget;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.*;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import java.util.Optional;
+import dev.ftb.mods.ftbquests.client.gui.MultilineTextEditorScreen;
 
 public class ItemContentLine extends CraftableResourceContentLine<ItemStack> {
     public static final MapCodec<ItemContentLine> CODEC = RecordCodecBuilder.mapCodec(instance ->
@@ -51,14 +54,14 @@ public class ItemContentLine extends CraftableResourceContentLine<ItemStack> {
 
     @Override
     public String asInlineComponentJson(HolderLookup.Provider provider) {
-        String val = "recipe:id=" + BuiltInRegistries.ITEM.getKey(getResource().getItem()) + "&type=item";
+        String val = "id=" + BuiltInRegistries.ITEM.getKey(getResource().getItem()) + "&type=item";
         if (!getRecipeType().isEmpty()) {
             val += "&recipe_type=" + getRecipeType();
         }
-        Component c = Component.translatable(getResource().getDescriptionId()).withStyle(Style.EMPTY
+        Component c = getResource().getHoverName().copy().withStyle(Style.EMPTY
                 .withColor(getTextColor().rgb())
-                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, val))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_ITEM, new HoverEvent.ItemStackInfo(getResource())))
+                .withClickEvent(new ClickEvent.Custom(MultilineTextEditorScreen.SHOW_RECIPE_ACTION, Optional.of(recipePayload(val))))
+                .withHoverEvent(new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(getResource())))
         );
         return ComponentSerialization.CODEC.encodeStart(provider.createSerializationContext(JsonOps.INSTANCE), c)
                 .mapOrElse(JsonElement::toString, err -> "{error: \"" + err + "\"}");

@@ -1,17 +1,17 @@
 package dev.ftb.mods.ftbquests.client.gui.quests.embedded;
 
-import dev.ftb.mods.ftblibrary.config.ConfigCallback;
-import dev.ftb.mods.ftblibrary.config.ConfigGroup;
+import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
+import dev.ftb.mods.ftblibrary.client.config.EditableConfigGroup;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
-import dev.ftb.mods.ftblibrary.ui.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbquests.FTBQuests;
 import dev.ftb.mods.ftbquests.util.component.ItemContentLine;
 import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -22,8 +22,8 @@ public class ItemContentsWidget extends BaseCraftableContentsWidget<ItemContentL
     }
 
     @Override
-    protected Icon getIcon() {
-        return ItemIcon.getItemIcon(getResource());
+    protected Icon<?> getIcon() {
+        return ItemIcon.ofItemStack(getResource());
     }
 
     @Override
@@ -32,7 +32,7 @@ public class ItemContentsWidget extends BaseCraftableContentsWidget<ItemContentL
     }
 
     @Override
-    public ConfigGroup makeEditGroup(ConfigCallback callback) {
+    public EditableConfigGroup makeEditGroup(ConfigCallback callback) {
         var config = super.makeEditGroup(callback);
 
         config.addItemStack(key, content.getResource(), content::setResource, ItemStack.EMPTY, 1)
@@ -51,7 +51,7 @@ public class ItemContentsWidget extends BaseCraftableContentsWidget<ItemContentL
     }
 
     @Override
-    protected boolean showRecipesOfType(ResourceLocation recipeType) {
+    protected boolean showRecipesOfType(Identifier recipeType) {
         return FTBQuests.getRecipeModHelper().showRecipesOfType(getResource(), recipeType);
     }
 

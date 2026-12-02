@@ -1,42 +1,41 @@
 package dev.ftb.mods.ftbquests.client.gui.quests.embedded;
 
-import dev.ftb.mods.ftblibrary.config.ConfigCallback;
-import dev.ftb.mods.ftblibrary.config.ConfigGroup;
-import dev.ftb.mods.ftblibrary.config.ImageResourceConfig;
+import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
+import dev.ftb.mods.ftblibrary.client.config.EditableConfigGroup;
+import dev.ftb.mods.ftblibrary.client.config.editable.EditableImageResource;
+import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
 import dev.ftb.mods.ftblibrary.icon.Icon;
 import dev.ftb.mods.ftblibrary.icon.WebPIcon;
-import dev.ftb.mods.ftblibrary.ui.AnimatedImageWidget;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Theme;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.AnimatedImageWidget;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.theme.Theme;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
-import dev.ftb.mods.ftbquests.api.FTBQuestsAPI;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
 import dev.ftb.mods.ftbquests.quest.ImageClickAction;
-import dev.ftb.mods.ftbquests.util.component.Alignment;
 import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
 import dev.ftb.mods.ftbquests.util.component.ImageContentLine;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.jspecify.annotations.Nullable;
 
 public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
 	// handles playback and the play/pause overlay for animated (WebP) images; null for all other image types
 	private @Nullable AnimatedImageWidget animated;
-	private @Nullable Icon animatedFor;
+	private @Nullable Icon<?> animatedFor;
 	// true while the size depends on an aspect ratio which isn't known yet (image still loading asynchronously)
 	private boolean awaitingAspectRatio;
-	private final Icon image;
+	private final Icon<?> image;
 
 	public ImageContentsWidget(Panel parent, ImageContentLine content, QuestDescriptionLine.EditCallback editCallback) {
 		super(parent, content, editCallback);
 
 		ImageContentLine.AspectRatioHint hint = content.getAspectRatioHint();
 		image = Icon.getIcon(content.getResource());
-		if (image.isAspectRatioKnown() && hint != ImageContentLine.AspectRatioHint.NONE) {
-			awaitingAspectRatio = !image.isAspectRatioResolved();
-			double ratio = image.aspectRatio();
+		if (image.getRenderer().isAspectRatioKnown() && hint != ImageContentLine.AspectRatioHint.NONE) {
+			awaitingAspectRatio = !IconHelper.isAspectRatioResolved(image);
+			double ratio = IconHelper.aspectRatio(image);
 			switch (hint) {
 				case ADJUST_WIDTH -> setSize((int) (content.getHeight() * ratio), content.getHeight());
 				case ADJUST_HEIGHT -> setSize(content.getWidth(), (int) (content.getWidth() / ratio));
@@ -56,11 +55,11 @@ public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
 		super.addMouseOverText(list);
 	}
 
-	public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-		if (awaitingAspectRatio && image.isAspectRatioResolved()) {
+	public void draw(GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
+		if (awaitingAspectRatio && IconHelper.isAspectRatioResolved(image)) {
 			// image has finished loading, so the real size is now known: rebuild the panel (outside of this draw call)
 			awaitingAspectRatio = false;
-			Minecraft.getInstance().tell(() -> ClientQuestFile.getInstance().getQuestScreen().ifPresent(QuestScreen::refreshViewQuestPanel));
+			Minecraft.getInstance().schedule(() -> ClientQuestFile.getInstance().getQuestScreen().ifPresent(QuestScreen::refreshViewQuestPanel));
 		}
 
 		if (image instanceof WebPIcon webp) {
@@ -75,7 +74,7 @@ public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
 			animated.updateMouseOver(getMouseX(), getMouseY());
 			animated.draw(graphics, theme, x, y, w, h);
 		} else {
-			image.draw(graphics, x, y, w, h);
+			IconHelper.renderIcon(image, graphics, x, y, w, h);
 		}
 	}
 
@@ -106,13 +105,13 @@ public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
 	}
 
 	@Override
-	public ConfigGroup makeEditGroup(ConfigCallback callback) {
-		ConfigGroup config = super.makeEditGroup(callback);
+	public EditableConfigGroup makeEditGroup(ConfigCallback callback) {
+		EditableConfigGroup config = super.makeEditGroup(callback);
 
 		ImageClickAction clickAction = ImageClickAction.fromString(content.getClickAction());
 
-		config.add("image", new ImageResourceConfig(), ImageResourceConfig.getResourceLocation(image),
-				v -> content.setResource(v.toString()), ImageResourceConfig.NONE).setOrder(-10);
+		config.add("image", new EditableImageResource(), EditableImageResource.getIdentifier(image),
+				v -> content.setResource(v.toString()), EditableImageResource.NONE).setOrder(-10);
 		config.addEnum("aspect", content.getAspectRatioHint(), content::setAspectRatioHint, ImageContentLine.AspectRatioHint.NAME_MAP, ImageContentLine.AspectRatioHint.NONE);
 		config.addBool("fit", content.isFit(), content::setFit, false);
 		config.addEnum("click_action_type", clickAction.actionType(), v -> updateClickType(content, v), ImageClickAction.ActionType.NAME_MAP);

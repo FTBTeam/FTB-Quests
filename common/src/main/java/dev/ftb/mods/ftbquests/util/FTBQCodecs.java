@@ -60,7 +60,7 @@ public class FTBQCodecs {
 
     public static final Codec<Color4I> COLOR_4I_INT_CODEC = Codec.INT.xmap(Color4I::rgba, Color4I::rgba);
     public static final Codec<Color4I> COLOR_4I_STRING_CODEC = Codec.STRING.comapFlatMap(s -> {
-        var col = Color4I.fromString(s);
+        var col = Color4I.parse(s);
         return col.isEmpty() ? DataResult.error(() -> "invalid color: " + s) : DataResult.success(col);
     }, Color4I::toString);
 

@@ -12,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.HoverEvent;
@@ -117,6 +118,6 @@ public class TextUtils {
     private static Component createOpenUrl(String str, HolderLookup.Provider ignored) {
         Map<String,String> map = StringUtils.splitProperties(str);
         return ClientTextComponentUtils.parse(map.get("text")).copy()
-                .withStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, map.get("open_url"))));
+                .withStyle(Style.EMPTY.withClickEvent(new ClickEvent.OpenUrl(java.net.URI.create(map.get("open_url")))));
     }
 }

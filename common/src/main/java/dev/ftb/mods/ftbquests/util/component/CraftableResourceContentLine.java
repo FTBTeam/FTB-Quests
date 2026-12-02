@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftbquests.util.FTBQCodecs;
+import net.minecraft.nbt.CompoundTag;
 
 public abstract class CraftableResourceContentLine<V> extends BaseResourceContentLine<V> {
     private String recipeType;
@@ -25,6 +26,12 @@ public abstract class CraftableResourceContentLine<V> extends BaseResourceConten
         this.recipeType = recipeType;
         this.bgColor = bgColor;
         this.textColor = textColor;
+    }
+
+    protected static CompoundTag recipePayload(String recipeData) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("recipe", recipeData);
+        return tag;
     }
 
     public String getRecipeType() {

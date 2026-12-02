@@ -4,15 +4,17 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.architectury.fluid.FluidStack;
+import dev.ftb.mods.ftblibrary.platform.fluid.FluidStack;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
-import dev.ftb.mods.ftblibrary.ui.Panel;
-import dev.ftb.mods.ftblibrary.ui.Widget;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Widget;
 import dev.ftb.mods.ftbquests.client.gui.quests.embedded.FluidContentsWidget;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.*;
+import java.util.Optional;
+import dev.ftb.mods.ftbquests.client.gui.MultilineTextEditorScreen;
 
 public class FluidContentLine extends CraftableResourceContentLine<FluidStack> {
     public static final MapCodec<FluidContentLine> CODEC = RecordCodecBuilder.mapCodec(
@@ -53,14 +55,14 @@ public class FluidContentLine extends CraftableResourceContentLine<FluidStack> {
 
     @Override
     public String asInlineComponentJson(HolderLookup.Provider provider) {
-        String val = "recipe:id=" + BuiltInRegistries.FLUID.getKey(getResource().getFluid()) + "&type=fluid";
+        String val = "id=" + BuiltInRegistries.FLUID.getKey(getResource().fluid()) + "&type=fluid";
         if (!getRecipeType().isEmpty()) {
             val += "&recipe_type=" + getRecipeType();
         }
-        Component c = Component.translatable(getResource().getTranslationKey()).withStyle(Style.EMPTY
+        Component c = getResource().name().copy().withStyle(Style.EMPTY
                 .withColor(getTextColor().rgb())
-                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, val))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, getResource().getName()))
+                .withClickEvent(new ClickEvent.Custom(MultilineTextEditorScreen.SHOW_RECIPE_ACTION, Optional.of(recipePayload(val))))
+                .withHoverEvent(new HoverEvent.ShowText(getResource().name()))
         );
         return ComponentSerialization.CODEC.encodeStart(provider.createSerializationContext(JsonOps.INSTANCE), c)
                 .mapOrElse(JsonElement::toString, err -> "{error: \"" + err + "\"}");
