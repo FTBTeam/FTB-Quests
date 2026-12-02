@@ -91,7 +91,7 @@ public class EditRewardTableScreen extends AbstractButtonListScreen {
 	@Override
 	protected void doCancel() {
 		if (changed) {
-			openYesNo(Component.translatable("ftblibrary.unsaved_changes"), Component.empty(), parentScreen);
+			openYesNoModal(Component.translatable("ftblibrary.unsaved_changes"), parentScreen);
 		} else {
 			parentScreen.run();
 		}
@@ -230,7 +230,7 @@ public class EditRewardTableScreen extends AbstractButtonListScreen {
 
 			if (button.isLeft()) {
 				if (getMouseX() > getX() + width - 13) {
-					openYesNo(Component.translatable("delete_item", wr.getReward().getTitle()), Component.empty(), this::doDeletion);
+					openYesNoModal(Component.translatable("delete_item", wr.getReward().getTitle()), this::doDeletion);
 				} else if (getMouseX() > getX() + width - 26) {
 					setEntryWeight();
 				} else {

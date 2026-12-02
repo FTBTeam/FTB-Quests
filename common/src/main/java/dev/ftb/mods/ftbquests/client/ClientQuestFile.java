@@ -91,6 +91,8 @@ public class ClientQuestFile extends BaseQuestFile {
 	@Override
 	public void refreshGui() {
 		clearCachedData();
+		// quest objects were edited or deleted; make sure the pinned quests tracker doesn't show stale data
+		PinnedQuestsTracker.INSTANCE.refreshImmediately();
 
 		if (questScreen != null) {
 			persistedData = questScreen.getPersistedScreenData();

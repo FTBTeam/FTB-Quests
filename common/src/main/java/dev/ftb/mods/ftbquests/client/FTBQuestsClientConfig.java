@@ -30,7 +30,11 @@ public interface FTBQuestsClientConfig {
     IntValue PINNED_QUESTS_INSET_X = PINNED.addInt("pinned_quests_inset_x", 2);
     IntValue PINNED_QUESTS_INSET_Y = PINNED.addInt("pinned_quests_inset_y", 2);
     DoubleValue PINNED_QUESTS_SCALE = PINNED.addDouble("pinned_quests_scale", 0.75, 0.25, 2.0);
+    DoubleValue PINNED_QUESTS_SCALE_WIDGET = PINNED.addDouble("pinned_quests_scale_widget", 0.75, 0.25, 2.0);
     BooleanValue PINNED_EXCLUDE_FLEXIBLE = PINNED.addBoolean("pinned_exclude_flexible", true);
+    // position of the pinned quests tracker within the quest screen; -1 = not yet moved (use default position)
+    IntValue PINNED_SCREEN_X = PINNED.addInt("pinned_screen_x", -1, -1, Integer.MAX_VALUE).excludedFromGui();
+    IntValue PINNED_SCREEN_Y = PINNED.addInt("pinned_screen_y", -1, -1, Integer.MAX_VALUE).excludedFromGui();
     EnumValue<PinnedTrackerVisibility> PINNED_VISIBILITY = PINNED.addEnum("pinned_visibility", PinnedTrackerVisibility.NAME_MAP);
 
     Config XLATE = CONFIG.addGroup("xlate", 3);
@@ -61,6 +65,16 @@ public interface FTBQuestsClientConfig {
     static void onEdited(boolean ignoredClientSide) {
         ClientQuestFile.getInstance().clearCachedData();
         PinnedQuestsTracker.INSTANCE.refresh();
+    }
+
+    static void setPinnedScreenPos(int x, int y) {
+        PINNED_SCREEN_X.set(x);
+        PINNED_SCREEN_Y.set(y);
+        ConfigManager.getInstance().save(KEY);
+    }
+
+    static void savePinnedVisibility() {
+        ConfigManager.getInstance().save(KEY);
     }
 
     static void setAlwaysShowChangelog(boolean show) {

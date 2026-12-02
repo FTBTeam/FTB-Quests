@@ -5,6 +5,7 @@ import dev.ftb.mods.ftblibrary.platform.network.PacketContext;
 import dev.ftb.mods.ftblibrary.util.NetworkHelper;
 import dev.ftb.mods.ftbquests.api.FTBQuestsAPI;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
+import dev.ftb.mods.ftbquests.client.PinnedQuestsTracker;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
 import dev.ftb.mods.ftbquests.quest.QuestObjectBase;
 import dev.ftb.mods.ftbquests.quest.translation.TranslationKey;
@@ -58,6 +59,7 @@ public record SyncTranslationMessageToClient(long id, String locale, Translation
                         .ifRight(list -> file.getTranslationManager().addTranslation(object, message.locale, message.subKey, list));
                 object.clearCachedData();
                 file.getQuestScreen().ifPresent(QuestScreen::refreshQuestPanel);
+                PinnedQuestsTracker.INSTANCE.refreshImmediately();  // titles are translations, and may be shown in the tracker
             }
         }
     }

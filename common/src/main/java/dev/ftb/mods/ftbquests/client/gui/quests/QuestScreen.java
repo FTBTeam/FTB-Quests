@@ -84,6 +84,7 @@ public class QuestScreen extends BaseScreen {
 	public final OtherButtonsPanelBottom otherButtonsBottomPanel;
 	public final OtherButtonsPanelTop otherButtonsTopPanel;
 	public final ViewQuestPanel viewQuestPanel;
+	final PinnedQuestsWidget pinnedQuestsWidget;
 
 	public QuestScreen(ClientQuestFile clientQuestFile, @Nullable PersistedData persistedData) {
 		file = clientQuestFile;
@@ -97,6 +98,7 @@ public class QuestScreen extends BaseScreen {
 		otherButtonsBottomPanel = new OtherButtonsPanelBottom(this);
 		otherButtonsTopPanel = new OtherButtonsPanelTop(this);
 		viewQuestPanel = new ViewQuestPanel(this);
+		pinnedQuestsWidget = new PinnedQuestsWidget(this);
 
 		// defer restoring data till the first tick; things like scroll pos etc. are dependent
 		// on all the widgets being present
@@ -156,6 +158,7 @@ public class QuestScreen extends BaseScreen {
 		add(expandChaptersButton);
 		add(otherButtonsBottomPanel);
 		add(otherButtonsTopPanel);
+		add(pinnedQuestsWidget);
 	}
 
 	@Override
@@ -532,13 +535,6 @@ public class QuestScreen extends BaseScreen {
 		return false;
 	}
 
-	private Optional<Movable> getHoveredObject() {
-		return questPanel.getWidgets().stream()
-				.filter(w -> w instanceof QuestPositionableButton && w.isMouseOver())
-				.map(w -> ((QuestPositionableButton) w).moveAndDeleteFocus())
-				.findFirst();
-	}
-
 	private boolean pasteSelectedQuest(boolean withDeps, Chapter chapter) {
 		return QuestObjectBase.parseHexId(getClipboardString()).map(id -> {
 			Pair<Double, Double> qxy = getSnappedXY();
@@ -575,6 +571,34 @@ public class QuestScreen extends BaseScreen {
 		double qx = Mth.floor(questPanel.questX * snap + 0.5D) / snap;
 		double qy = Mth.floor(questPanel.questY * snap + 0.5D) / snap;
 		return Pair.of(qx,qy);
+	}
+
+	private boolean handleDeletion(boolean force) {
+		if (!selectedObjects.isEmpty()) {
+			if (force) {
+				deleteSelectedObjects();
+			} else {
+				Component title = Component.translatable("delete_item", Component.translatable("ftbquests.objects", selectedObjects.size()));
+				getGui().openYesNoModal(title, this::deleteSelectedObjects);
+			}
+		} else {
+			getHoveredObject().ifPresent(m -> {
+				if (force) {
+					file.deleteObjects(List.of(m.getMovableID()));
+				} else {
+					Component title = Component.translatable("delete_item", Component.literal("'").append(m.getTitle()).append("'"));
+					getGui().openYesNoModal(title, () -> file.deleteObjects(List.of(m.getMovableID())));
+				}
+			});
+		}
+		return true;
+	}
+
+	private Optional<Movable> getHoveredObject() {
+		return questPanel.getWidgets().stream()
+				.filter(w -> w instanceof QuestPositionableButton && w.isMouseOver())
+				.map(w -> ((QuestPositionableButton) w).moveAndDeleteFocus())
+				.findFirst();
 	}
 
 	void deleteSelectedObjects() {
@@ -748,31 +772,12 @@ public class QuestScreen extends BaseScreen {
 	}
 
 	private void handleProgressChange(QuestObjectBase qob, boolean resetting) {
-		getGui().openYesNo(Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
-				qob.getTitle(),
+		getGui().openYesNoModal(List.of(
+						Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
+						qob.getTitle()
+				),
 				() -> ChangeProgressMessage.sendToServer(FTBQuestsClient.getClientPlayerData(), qob,
 						progressChange -> progressChange.setReset(resetting)));
-	}
-
-	private boolean handleDeletion(boolean force) {
-		if (!selectedObjects.isEmpty()) {
-			if (force) {
-				deleteSelectedObjects();
-			} else {
-				Component title = Component.translatable("delete_item", Component.translatable("ftbquests.objects", selectedObjects.size()));
-				getGui().openYesNo(title, Component.empty(), this::deleteSelectedObjects);
-			}
-		} else {
-			getHoveredObject().ifPresent(m -> {
-				if (force) {
-					file.deleteObjects(List.of(m.getMovableID()));
-				} else {
-					Component title = Component.translatable("delete_item", Component.literal("'").append(m.getTitle()).append("'"));
-					getGui().openYesNo(title, Component.empty(), () -> file.deleteObjects(List.of(m.getMovableID())));
-				}
-			});
-		}
-		return true;
 	}
 
 	private boolean cycleChapter(int offset) {
