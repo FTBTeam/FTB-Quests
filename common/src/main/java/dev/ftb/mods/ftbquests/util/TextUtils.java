@@ -14,7 +14,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.*;
 import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.lang3.text.translate.UnicodeUnescaper;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -118,5 +120,10 @@ public class TextUtils {
         Map<String,String> map = StringUtils.splitProperties(str);
         return ClientTextComponentUtils.parse(map.get("text")).copy()
                 .withStyle(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, map.get("open_url"))));
+    }
+
+    @Nullable
+    public static ResourceLocation maybeResourceLocation(@Nullable String string) {
+        return string == null || string.isEmpty() ? null : ResourceLocation.tryParse(string);
     }
 }

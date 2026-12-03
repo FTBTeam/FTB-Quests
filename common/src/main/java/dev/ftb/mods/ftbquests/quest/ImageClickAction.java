@@ -15,6 +15,7 @@ import dev.ftb.mods.ftbquests.FTBQuests;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.client.FTBQuestsClient;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
+import dev.ftb.mods.ftbquests.util.TextUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -114,20 +115,21 @@ public record ImageClickAction(ActionType actionType, String actionData) {
 
         String type = map.getOrDefault("type", "item");
         String recipeType = map.getOrDefault("recipe_type", "");
+        String recipeId = map.getOrDefault("recipe_id", "");
 
         if (type.equals("item")) {
             var stack = new ItemStack(BuiltInRegistries.ITEM.get(id));
-                if (recipeType.isEmpty()) {
-                    FTBQuests.getRecipeModHelper().showRecipes(stack);
-                } else {
-                    FTBQuests.getRecipeModHelper().showRecipesOfType(stack, ResourceLocation.parse(recipeType));
-                }
+            if (recipeType.isEmpty()) {
+                FTBQuests.getRecipeModHelper().showRecipes(stack);
+            } else {
+                FTBQuests.getRecipeModHelper().showRecipesOfType(stack, TextUtils.maybeResourceLocation(recipeType), TextUtils.maybeResourceLocation(recipeId));
+            }
         } else if (type.equals("fluid")) {
             var stack = FluidStack.create(BuiltInRegistries.FLUID.get(id), FluidStack.bucketAmount());
             if (recipeType.isEmpty()) {
                 FTBQuests.getRecipeModHelper().showRecipes(stack);
             } else {
-                FTBQuests.getRecipeModHelper().showRecipesOfType(stack, ResourceLocation.parse(recipeType));
+                FTBQuests.getRecipeModHelper().showRecipesOfType(stack, TextUtils.maybeResourceLocation(recipeType), TextUtils.maybeResourceLocation(recipeId));
             }
         }
     }

@@ -11,38 +11,58 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.List;
 
 public interface RecipeModHelper {
     void refreshAll(Components component);
 
     void refreshRecipes(QuestObjectBase object);
 
-    void showRecipes(ItemStack object);
-
-    void showRecipes(FluidStack fluid);
+    /**
+     * Show all recipes for the given item.
+     * @param itemStack the item stack
+     */
+    void showRecipes(ItemStack itemStack);
 
     /**
-     * Show a recipes for an item, limiting to recipes of a specific JEI recipe type
+     * Show all recipes for the given item.
+     * @param fluidStack the Architectury fluid stack
+     */
+    void showRecipes(FluidStack fluidStack);
+
+    /**
+     * Show a recipes for an item, limiting to recipes of a specific JEI recipe type and/or a specific recipe ID.  If
+     * the {@code recipeType} is null (regardless of the value of {@code recipeId}), this must behave like
+     * {@link #showRecipes(ItemStack)}, and return true.
      *
      * @param stack the item
-     * @param recipeType the JEI recipe type ID
+     * @param recipeType the JEI recipe type ID; if null, don't limit by recipe type
+     * @param recipeId if non-null, limit display to this one recipe ID
      * @return true if such a recipe exists and was successfully shown, false otherwise
      */
-    default boolean showRecipesOfType(ItemStack stack, ResourceLocation recipeType) {
+    default boolean showRecipesOfType(ItemStack stack, @Nullable ResourceLocation recipeType, @Nullable ResourceLocation recipeId) {
         return true;
     }
 
     /**
-     * Show a recipes for a fluid, limiting to recipes of a specific JEI recipe type
+     * Show a recipes for a fluid, limiting to recipes of a specific JEI recipe type and/or a specific recipe ID.  If
+     * the {@code recipeType} is null (regardless of the value of {@code recipeId}), this must behave like
+     * {@link #showRecipes(ItemStack)}, and return true.
      *
      * @param stack the fluid
-     * @param recipeType the JEI recipe type ID
+     * @param recipeType the JEI recipe type ID; if null, don't limit by recipe type
+     * @param recipeId if non-null, limit display to this one recipe ID
      * @return true if such a recipe exists and was successfully shown, false otherwise
      */
-    default boolean showRecipesOfType(FluidStack stack, ResourceLocation recipeType) {
+    default boolean showRecipesOfType(FluidStack stack, @Nullable ResourceLocation recipeType, @Nullable ResourceLocation recipeId) {
         return true;
+    }
+
+    default Collection<ResourceLocation> getKnownRecipeTypeIds() {
+        return List.of();
     }
 
     default boolean isRecipeModAvailable() {
@@ -91,11 +111,11 @@ public interface RecipeModHelper {
         }
 
         @Override
-        public void showRecipes(ItemStack object) {
+        public void showRecipes(ItemStack itemStack) {
         }
 
         @Override
-        public void showRecipes(FluidStack fluid) {
+        public void showRecipes(FluidStack fluidStack) {
         }
 
         @Override

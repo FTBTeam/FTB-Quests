@@ -1,6 +1,7 @@
 package dev.ftb.mods.ftbquests.util.component;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.mojang.serialization.JsonOps;
 import dev.ftb.mods.ftblibrary.ui.Panel;
 import dev.ftb.mods.ftblibrary.ui.Widget;
@@ -26,10 +27,11 @@ public interface QuestDescriptionLine {
 
     /**
      * @param provider registry access
-     * @return this content as a JSON string for inserting inline with other JSON text
+     * @param replacing selected text being replaced, or null if no selection
+     * @return this content as a JSON element for inserting inline with other JSON text
      */
-    default String asInlineComponentJson(HolderLookup.Provider provider) {
-        return "";
+    default JsonElement asInlineComponentJson(HolderLookup.Provider provider, @Nullable String replacing) {
+        return JsonNull.INSTANCE;
     }
 
     /**
@@ -41,6 +43,10 @@ public interface QuestDescriptionLine {
      */
     @Nullable
     Widget createWidget(Panel parent, Quest quest, EditCallback editCallback, boolean forPreview);
+
+    default int getIndent() {
+        return 0;
+    }
 
     @FunctionalInterface
     interface EditCallback {

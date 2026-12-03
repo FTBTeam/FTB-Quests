@@ -13,8 +13,12 @@ import dev.ftb.mods.ftbquests.FTBQuests;
 import dev.ftb.mods.ftbquests.util.component.FluidContentLine;
 import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+
+import java.util.List;
 
 public class FluidContentsWidget extends BaseCraftableContentsWidget<FluidContentLine, FluidStack> {
     public FluidContentsWidget(Panel parent, FluidContentLine fluid, QuestDescriptionLine.EditCallback editCallback) {
@@ -32,8 +36,8 @@ public class FluidContentsWidget extends BaseCraftableContentsWidget<FluidConten
     }
 
     @Override
-    public ConfigGroup makeEditGroup(ConfigCallback callback) {
-        var config = super.makeEditGroup(callback);
+    public ConfigGroup makeEditGroup(boolean forInline, ConfigCallback callback) {
+        var config = super.makeEditGroup(forInline, callback);
 
         config.addFluidStack(key, content.getResource(), content::setResource, FluidStack.empty(), FluidStack.bucketAmount())
                 .setNameKey("ftbquests.task.ftbquests.fluid").setOrder(-10);
@@ -51,8 +55,8 @@ public class FluidContentsWidget extends BaseCraftableContentsWidget<FluidConten
     }
 
     @Override
-    protected boolean showRecipesOfType(ResourceLocation recipeType) {
-        return FTBQuests.getRecipeModHelper().showRecipesOfType(getResource(), recipeType);
+    protected boolean showRecipesOfType(ResourceLocation recipeType, ResourceLocation recipeId) {
+        return FTBQuests.getRecipeModHelper().showRecipesOfType(getResource(), recipeType, recipeId);
     }
 
     @Override
@@ -60,6 +64,10 @@ public class FluidContentsWidget extends BaseCraftableContentsWidget<FluidConten
         super.addMouseOverText(list);
         list.add(getResource().getName());
         String modName = ModUtils.getModName(getResource().getFluid()).orElse("?");
+        if (Minecraft.getInstance().options.advancedItemTooltips) {
+            list.add(Component.literal(BuiltInRegistries.FLUID.getKey(getResource().getFluid()).toString()).withStyle(ChatFormatting.DARK_GRAY));
+            list.add(Component.translatable("item.components", getResource().getComponents().size()).withStyle(ChatFormatting.DARK_GRAY));
+        }
         list.add(Component.literal(modName).withStyle(ChatFormatting.BLUE, ChatFormatting.ITALIC));
     }
 }

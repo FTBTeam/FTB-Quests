@@ -224,6 +224,8 @@
 	"ftbquests.resource.bg_color.tooltip": "Background color for block resource insertions. Ignored for inline insertions.",
 	"ftbquests.resource.text_color": "Text Color",
 	"ftbquests.resource.text_color.tooltip": "Text color for both block and inline resource insertions.",
+	"ftbquests.resource.recipe_id": "Recipe ID",
+	"ftbquests.resource.recipe_id.tooltip": "If non-empty, only this recipe ID will be shown\nThis is ignored if the Recipe Type is empty",
 	"ftbquests.resource.recipe_type": "Recipe Type",
 	"ftbquests.resource.recipe_type.tooltip": "If non-empty, only recipes of this JEI recipe type will be shown\nIf empty, recipes of all types will be shown",
 	"ftbquests.chapter.appearance.default_min_width": "Default Min Opened Quest Window Width",

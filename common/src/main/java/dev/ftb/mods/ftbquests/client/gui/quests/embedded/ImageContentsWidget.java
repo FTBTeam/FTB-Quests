@@ -10,11 +10,9 @@ import dev.ftb.mods.ftblibrary.ui.Panel;
 import dev.ftb.mods.ftblibrary.ui.Theme;
 import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
-import dev.ftb.mods.ftbquests.api.FTBQuestsAPI;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
 import dev.ftb.mods.ftbquests.quest.ImageClickAction;
-import dev.ftb.mods.ftbquests.util.component.Alignment;
 import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
 import dev.ftb.mods.ftbquests.util.component.ImageContentLine;
 import net.minecraft.client.Minecraft;
@@ -106,8 +104,8 @@ public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
 	}
 
 	@Override
-	public ConfigGroup makeEditGroup(ConfigCallback callback) {
-		ConfigGroup config = super.makeEditGroup(callback);
+	public ConfigGroup makeEditGroup(boolean forInline, ConfigCallback callback) {
+		ConfigGroup config = super.makeEditGroup(forInline, callback);
 
 		ImageClickAction clickAction = ImageClickAction.fromString(content.getClickAction());
 

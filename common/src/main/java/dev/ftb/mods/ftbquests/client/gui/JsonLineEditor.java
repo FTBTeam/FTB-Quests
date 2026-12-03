@@ -57,6 +57,64 @@ public final class JsonLineEditor {
         return line.substring(0, lastEnd) + ", " + element + line.substring(lastEnd);
     }
 
+	/**
+	 * Replace the selected range of a line with a JSON element, converting the line to a JSON array if needed.
+	 * For JSON arrays, any top-level element touched by the selection is replaced; if the selection only
+	 * covers part of a string element, the unselected remainder of that string is kept.
+	 *
+	 * @param line the physical line of text
+	 * @param selStart start of the selection within the line
+	 * @param selEnd end (exclusive) of the selection within the line
+	 * @param element the stringified JSON element to insert
+	 * @param isJson true if the line is a JSON object or array, false if it's plain text
+	 * @return the replacement text for the whole line
+	 */
+	public static String replaceRange(String line, int selStart, int selEnd, String element, boolean isJson) {
+		selStart = Math.clamp(selStart, 0, line.length());
+		selEnd = Math.clamp(selEnd, selStart, line.length());
+
+		if (selStart == selEnd) {
+			return insertElement(line, selStart, element, isJson);
+		} else if (!isJson) {
+			List<String> parts = new ArrayList<>();
+			if (selStart > 0) parts.add(new JsonPrimitive(line.substring(0, selStart)).toString());
+			parts.add(element);
+			if (selEnd < line.length()) parts.add(new JsonPrimitive(line.substring(selEnd)).toString());
+			return "[ " + String.join(", ", parts) + " ]";
+		} else if (line.startsWith("{")) {
+			// a lone component object is a single element; the selection is inside it, so replace it
+			return element;
+		}
+
+		List<int[]> spans = topLevelElements(line);
+		int first = -1;
+		int last = -1;
+		for (int i = 0; i < spans.size(); i++) {
+			if (spans.get(i)[0] < selEnd && spans.get(i)[1] > selStart) {
+				if (first < 0) first = i;
+				last = i;
+			}
+		}
+		if (first < 0) {
+			// selection is only commas/whitespace/brackets
+			return insertElement(line, selStart, element, true);
+		}
+
+		int[] firstSpan = spans.get(first);
+		int[] lastSpan = spans.get(last);
+		StringBuilder sb = new StringBuilder(line.substring(0, firstSpan[0]));
+		if (line.charAt(firstSpan[0]) == '"' && selStart > firstSpan[0] + 1) {
+			// keep the unselected start of a string element
+			sb.append(line, firstSpan[0], selStart).append("\", ");
+		}
+		sb.append(element);
+		if (line.charAt(lastSpan[0]) == '"' && selEnd < lastSpan[1] - 1) {
+			// keep the unselected end of a string element
+			sb.append(", \"").append(line, selEnd, lastSpan[1]);
+		}
+		return sb.append(line.substring(lastSpan[1])).toString();
+	}
+
 	// Returns [start, end) spans of each direct child of the top-level array in the line
 	static List<int[]> topLevelElements(String line) {
 		List<int[]> spans = new ArrayList<>();
