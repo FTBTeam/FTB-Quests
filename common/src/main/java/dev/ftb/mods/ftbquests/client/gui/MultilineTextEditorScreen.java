@@ -37,6 +37,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Whence;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
@@ -46,6 +47,7 @@ import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 public class MultilineTextEditorScreen extends BaseScreen {
@@ -54,6 +56,8 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 	private static final Pattern STRIP_FORMATTING_PATTERN = Pattern.compile("(?i)([&\\u00A7])([0-9A-FK-ORZ]|#[0-9A-Fa-f]{6})");
 	private static final int MAX_UNDO = 10;
+	protected static final String HOVER_TEXT_TEMPLATE = """
+            { "text": "%s", "hoverEvent": %s }""";
 	protected static final String LINK_TEXT_TEMPLATE = """
             { "text": "%s", "underlined": true, "clickEvent": { "action": "%s", "value": "%s" } }""";
 
@@ -88,6 +92,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		map.put(InputConstants.KEY_F, b -> openComponentInsertion(b, FluidContentsWidget::createForEditing));
 		map.put(InputConstants.KEY_Z,  b -> undoLast());
 		map.put(InputConstants.KEY_L,  b -> openTextLinkInsertScreen());
+		map.put(InputConstants.KEY_H,  b -> openTextHoverInsertScreen());
 		map.put(InputConstants.KEY_Q,  b -> openQuestLinkInsertScreen());
 		map.put(InputConstants.KEY_J,  b -> convertToJson());
 	});
@@ -332,15 +337,28 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	}
 
 	private void openTextLinkInsertScreen() {
+		openTextInsertScreen(Component.translatable("ftbquests.gui.url_or_docs"), config -> doLinkInsertion("open_url", config.getValue()));
+	}
+
+	private void openTextHoverInsertScreen() {
+		openTextInsertScreen(Component.translatable("ftbquests.gui.hover_text"), config -> {
+			HoverEvent hoverEvent = new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(config.getValue()));
+			String eventText = HoverEvent.CODEC.encodeStart(ClientQuestFile.getInstance().holderLookup().createSerializationContext(JsonOps.INSTANCE), hoverEvent)
+					.getOrThrow().toString();
+			doTextInsertion(text -> String.format(HOVER_TEXT_TEMPLATE, text, eventText));
+		});
+	}
+
+	private void openTextInsertScreen(Component title, Consumer<StringConfig> consumer) {
 		StringConfig config = new StringConfig();
 		var overlay = new EditStringConfigOverlay<>(this, config, accepted -> {
 			int pos = textBox.cursorPos();
 			if (accepted) {
-				doLinkInsertion("open_url", config.getValue());
+				consumer.accept(config);
 			}
 			run();
 			textBox.seekCursor(Whence.ABSOLUTE, pos);
-		}, Component.translatable("ftbquests.gui.url_or_docs")).atMousePosition();
+		}, title).atMousePosition();
 
 		overlay.setWidth(150);
 		overlay.setExtraZlevel(QuestScreen.Z_LEVEL);
@@ -349,6 +367,13 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	}
 
 	private void doLinkInsertion(String action, String replacementText) {
+		doTextInsertion(text -> String.format(LINK_TEXT_TEMPLATE, text, action, replacementText));
+	}
+
+	/**
+	 * @param elementMaker given the text to display (the current selection, or "EDIT HERE" if none), returns the JSON text element to insert
+	 */
+	private void doTextInsertion(Function<String, String> elementMaker) {
 		String text = textBox.getSelectedText();
 		if (!text.contains("\n")) {
 			// a selection which doesn't extend over multiple physical lines; replace the selection in a smart way
@@ -358,7 +383,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			String thisLine = textBox.getText().substring(lineExtents.start(), lineExtents.end());
 			if (selectionExtents.start() == selectionExtents.end() || looksLikeJsonText(thisLine)) {
 				// no selection, or the line is already a JSON component: add a new link element at the cursor
-				insertJsonElement(String.format(LINK_TEXT_TEMPLATE, "EDIT HERE", action, replacementText));
+				insertJsonElement(elementMaker.apply("EDIT HERE"));
 				return;
 			}
 
@@ -370,7 +395,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 			StringBuilder builder = new StringBuilder("[ ");
 			if (!parts.get(0).isEmpty()) builder.append("\"").append(parts.get(0)).append("\", ");
-			builder.append(String.format(LINK_TEXT_TEMPLATE, parts.get(1).isEmpty() ? "EDIT HERE" : parts.get(1), action, replacementText));
+			builder.append(elementMaker.apply(parts.get(1).isEmpty() ? "EDIT HERE" : parts.get(1)));
 			if (!parts.get(2).isEmpty()) builder.append(", ").append("\"").append(parts.get(2)).append("\"");
 			builder.append(" ]");
 
@@ -648,6 +673,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		private final ToolbarButton undoButton;
 		private final ToolbarButton urlLinkButton;
 		private final ToolbarButton questLinkButton;
+		private final ToolbarButton hoverTextButton;
 		private final ToolbarButton convertButton;
 
 		public ToolbarPanel(Panel outerPanel) {
@@ -680,6 +706,9 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			questLinkButton = new ToolbarButton(this, Component.literal("Q").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
 					mb -> executeHotkey(mb, InputConstants.KEY_Q, false))
 					.withTooltip(Component.translatable("ftbquests.gui.insert_quest_link"), hotkey("Q", "Alt"));
+			hoverTextButton = new ToolbarButton(this, Component.literal("H").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+					mb -> executeHotkey(mb, InputConstants.KEY_H, false))
+					.withTooltip(Component.translatable("ftbquests.gui.insert_hover_tooltip"), hotkey("H", "Alt"));
 			resetButton = new ToolbarButton(this, Component.empty(), CLEAR_FORMATTING_ICON,
 					mb -> executeHotkey(mb, InputConstants.KEY_R, false))
 					.withTooltip(Component.translatable("ftbquests.gui.clear_formatting"), hotkey("R", "Alt"));
@@ -753,7 +782,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 					acceptButton,
 					SpacerWidget.horizontal(this, 5),
 					boldButton, italicButton, underlineButton, strikethroughButton,
-					colorButton, urlLinkButton, questLinkButton, resetButton,
+					colorButton, urlLinkButton, questLinkButton, hoverTextButton, resetButton,
 					SpacerWidget.horizontal(this, 5),
 					pageBreakButton, imageButton, itemButton, fluidButton,
 					SpacerWidget.horizontal(this, 5),

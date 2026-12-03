@@ -17,6 +17,7 @@ import dev.ftb.mods.ftbquests.util.component.QuestDescriptionLine;
 import dev.ftb.mods.ftbquests.util.component.ImageContentLine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
@@ -50,8 +51,10 @@ public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
 
 	@Override
 	public void addMouseOverText(TooltipList list) {
-		// TODO allow defining custom tooltip text?
 		super.addMouseOverText(list);
+		if (!content.getTooltip().isEmpty()) {
+			list.add(Component.translatable(content.getTooltip()));
+		}
 	}
 
 	public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
@@ -115,6 +118,7 @@ public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
 		config.addBool("fit", content.isFit(), content::setFit, false);
 		config.addEnum("click_action_type", clickAction.actionType(), v -> updateClickType(content, v), ImageClickAction.ActionType.NAME_MAP);
 		config.addString("click_action_data", clickAction.actionData(), v -> updateClickData(content, v), "");
+		config.addString("tooltip", content.getTooltip(), content::setTooltip, "").setNameKey("ftbquests.gui.hover_text");
 
 		return config;
 	}

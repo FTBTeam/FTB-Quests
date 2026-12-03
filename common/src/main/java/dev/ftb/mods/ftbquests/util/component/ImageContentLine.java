@@ -22,7 +22,8 @@ public class ImageContentLine extends BaseResourceContentLine<String> {
                             Codec.STRING.fieldOf("image_id").forGetter(ImageContentLine::getResource),
                             AspectRatioHint.CODEC.optionalFieldOf("aspect_ratio_hint", AspectRatioHint.NONE).forGetter(ImageContentLine::getAspectRatioHint),
                             Codec.BOOL.optionalFieldOf("fit", false).forGetter(ImageContentLine::isFit),
-                            Codec.STRING.optionalFieldOf("click_action", "").forGetter(ImageContentLine::getClickAction)
+                            Codec.STRING.optionalFieldOf("click_action", "").forGetter(ImageContentLine::getClickAction),
+                            Codec.STRING.optionalFieldOf("tooltip", "").forGetter(ImageContentLine::getTooltip)
                     )
             ).apply(instance, ImageContentLine::new));
 
@@ -30,23 +31,25 @@ public class ImageContentLine extends BaseResourceContentLine<String> {
     static final ContentType<ImageContentLine> TYPE = new ContentType<>(TYPE_ID, CODEC);
 
     private static final ImageContentLine INVALID = new ImageContentLine(
-            16, 16, Alignment.LEFT, "missing", AspectRatioHint.NONE, false, ""
+            16, 16, Alignment.LEFT, "missing", AspectRatioHint.NONE, false, "", ""
     );
 
     private AspectRatioHint aspectRatioHint;
     private boolean fit;
     private String clickAction;
+    private String tooltip;
 
-    private ImageContentLine(int width, int height, Alignment align, String id, AspectRatioHint aspectRatioHint, boolean fit, String clickAction) {
+    private ImageContentLine(int width, int height, Alignment align, String id, AspectRatioHint aspectRatioHint, boolean fit, String clickAction, String tooltip) {
         super(id, width, height, align);
 
         this.aspectRatioHint = aspectRatioHint;
         this.fit = fit;
         this.clickAction = clickAction;
+        this.tooltip = tooltip;
     }
 
     public static ImageContentLine createDefault() {
-        return new ImageContentLine(100, 100, Alignment.CENTER,"",  AspectRatioHint.NONE, false, "");
+        return new ImageContentLine(100, 100, Alignment.CENTER,"",  AspectRatioHint.NONE, false, "", "");
     }
 
     public static ImageContentLine fromLegacy(String str) {
@@ -59,7 +62,8 @@ public class ImageContentLine extends BaseResourceContentLine<String> {
                     map.get(TYPE_ID),
                     AspectRatioHint.byId(map.getOrDefault("aspect_ratio_hint", "none")),
                     map.getOrDefault("fit", "false").equals("true"),
-                    map.getOrDefault("click_action", "")
+                    map.getOrDefault("click_action", ""),
+                    ""
             );
         } catch (IllegalArgumentException e) {
             return INVALID;
@@ -89,6 +93,14 @@ public class ImageContentLine extends BaseResourceContentLine<String> {
 
     public void setClickAction(String clickAction) {
         this.clickAction = clickAction;
+    }
+
+    public String getTooltip() {
+        return tooltip;
+    }
+
+    public void setTooltip(String tooltip) {
+        this.tooltip = tooltip;
     }
 
     @Override
