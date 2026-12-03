@@ -34,6 +34,11 @@ public class TextContentLine implements QuestDescriptionLine {
     }
 
     @Override
+    public int getIndent() {
+        return 1;  // italic text can clip the edge of the panel otherwise
+    }
+
+    @Override
     public Widget createWidget(Panel parent, Quest quest, EditCallback editCallback, boolean forPreview) {
         var field = new QuestDescriptionTextField(parent, quest, TranslationKey.QUEST_DESC, editCallback)
                 .setSpacing(Minecraft.getInstance().font.lineHeight)

@@ -18,7 +18,9 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.contents.PlainTextContents;
+import net.minecraft.resources.Identifier;
 import org.apache.commons.lang3.text.translate.UnicodeUnescaper;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -119,5 +121,10 @@ public class TextUtils {
         Map<String,String> map = StringUtils.splitProperties(str);
         return ClientTextComponentUtils.parse(map.get("text")).copy()
                 .withStyle(Style.EMPTY.withClickEvent(new ClickEvent.OpenUrl(java.net.URI.create(map.get("open_url")))));
+    }
+
+    @Nullable
+    public static Identifier maybeIdentifier(@Nullable String string) {
+        return string == null || string.isEmpty() ? null : Identifier.tryParse(string);
     }
 }

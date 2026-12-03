@@ -9,6 +9,7 @@ public class QuestFileCacheReloader implements ResourceManagerReloadListener {
 	public void onResourceManagerReload(ResourceManager resourceManager) {
 		if (ClientQuestFile.exists()) {
 			ClientQuestFile.getInstance().clearCachedData();
+			ClientQuestFile.getInstance().clearRecipeIdCache();
 		}
 	}
 }

@@ -635,7 +635,8 @@ public final class Quest extends QuestObject implements Movable, Excludable, Dep
 		config.add("description", new EditableList<String, EditableString>(descType) {
 			@Override
 			public void onClicked(Widget clicked, MouseButton button, ConfigCallback callback) {
-				new MultilineTextEditorScreen(Component.translatable("ftbquests.gui.edit_description"), this, callback).openGui();
+				int width = getMinWidth() > 0 ? getMinWidth() : Math.max(200, chapter.getDefaultMinWidth());
+				new MultilineTextEditorScreen(Component.translatable("ftbquests.gui.edit_description"), width, this, callback).openGui();
 			}
 		}, getRawDescription(), this::setRawDescription, Collections.emptyList());
 

@@ -14,6 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.List;
 
 public interface RecipeModHelper {
     RecipeModHelper NONE = new NoOp();
@@ -33,25 +34,42 @@ public interface RecipeModHelper {
     }
 
     /**
-     * Show a recipes for an item, limiting to recipes of a specific JEI recipe type
+     * Show a recipes for an item, limiting to recipes of a specific JEI recipe type and/or a specific recipe ID.  If
+     * the {@code recipeType} is null (regardless of the value of {@code recipeId}), this must behave like
+     * {@link #showRecipes(ItemStack)}, and return true.
      *
      * @param stack the item
-     * @param recipeType the JEI recipe type ID
+     * @param recipeType the JEI recipe type ID; if null, don't limit by recipe type
+     * @param recipeId if non-null, limit display to this one recipe ID
      * @return true if such a recipe exists and was successfully shown, false otherwise
      */
-    default boolean showRecipesOfType(ItemStack stack, Identifier recipeType) {
+    default boolean showRecipesOfType(ItemStack stack, @Nullable Identifier recipeType, @Nullable Identifier recipeId) {
         return true;
     }
 
     /**
-     * Show a recipes for a fluid, limiting to recipes of a specific JEI recipe type
+     * Show a recipes for a fluid, limiting to recipes of a specific JEI recipe type and/or a specific recipe ID.  If
+     * the {@code recipeType} is null (regardless of the value of {@code recipeId}), this must behave like
+     * {@link #showRecipes(ItemStack)}, and return true.
      *
      * @param stack the fluid
-     * @param recipeType the JEI recipe type ID
+     * @param recipeType the JEI recipe type ID; if null, don't limit by recipe type
+     * @param recipeId if non-null, limit display to this one recipe ID
      * @return true if such a recipe exists and was successfully shown, false otherwise
      */
-    default boolean showRecipesOfType(FluidStack stack, Identifier recipeType) {
+    default boolean showRecipesOfType(FluidStack stack, @Nullable Identifier recipeType, @Nullable Identifier recipeId) {
         return true;
+    }
+
+    default Collection<Identifier> getKnownRecipeTypeIds() {
+        return List.of();
+    }
+
+    /**
+     * {@return all recipe IDs known to the recipe mod, for use in selection lists; may be empty}
+     */
+    default Collection<Identifier> getKnownRecipeIds() {
+        return List.of();
     }
 
     default boolean isRecipeModAvailable() {

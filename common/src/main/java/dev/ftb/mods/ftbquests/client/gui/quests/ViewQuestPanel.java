@@ -69,6 +69,7 @@ public class ViewQuestPanel extends ModalPanel {
 	private BlankPanel panelRewards;
 	private BlankPanel panelText;
 	private TextField titleField;
+	private DependencySidePanel dependencySidePanel;
 	private final List<Pair<Integer,Integer>> pageIndices = new ArrayList<>();
 	private final Long2IntMap currentPages = new Long2IntOpenHashMap();
 	private long lastScrollTime = 0L;
@@ -77,7 +78,7 @@ public class ViewQuestPanel extends ModalPanel {
 		super(questScreen);
 		this.questScreen = questScreen;
 		setPosAndSize(-1, -1, 0, 0);
-		setOnlyRenderWidgetsInside(true);
+		setOnlyRenderWidgetsInside(false);
 		setOnlyInteractWithWidgetsInside(true);
 	}
 
@@ -159,6 +160,8 @@ public class ViewQuestPanel extends ModalPanel {
 	@Override
 	public void addWidgets() {
 		setPosAndSize(-1, -1, 1, 1);
+
+		dependencySidePanel = new DependencySidePanel(this);
 
 		if (quest == null) {
 			return;
@@ -415,6 +418,8 @@ public class ViewQuestPanel extends ModalPanel {
 		setPos((parent.width - width) / 2, (parent.height - height) / 2);
 		panelContent.setHeight(height - 17);
 
+		add(dependencySidePanel);
+
 		QuestTheme.setFallbackQuestObject(prev);
 	}
 
@@ -434,6 +439,10 @@ public class ViewQuestPanel extends ModalPanel {
 			if (widget != null) {
 				if (widget instanceof BaseContentsWidget<?> e) {
 					e.layout(panelText.width);
+				}
+				if (descLine.getIndent() > 0) {
+					widget.setX(descLine.getIndent());
+					widget.setWidth(panelText.getWidth() - descLine.getIndent());
 				}
 				panelText.add(widget);
 			}
@@ -519,6 +528,7 @@ public class ViewQuestPanel extends ModalPanel {
 
 	@Override
 	public void alignWidgets() {
+		dependencySidePanel.alignWidgets();
 	}
 
 	@Override
@@ -681,7 +691,7 @@ public class ViewQuestPanel extends ModalPanel {
 		EditableList<String, EditableString> lc = new EditableList<>(new EditableString());
 
 		lc.setValue(new ArrayList<>(quest.getRawDescription()));
-		new MultilineTextEditorScreen(Component.translatable("ftbquests.gui.edit_description"), lc, accepted -> {
+		new MultilineTextEditorScreen(Component.translatable("ftbquests.gui.edit_description"), panelText.getWidth(), lc, accepted -> {
 			if (accepted) {
 				quest.setRawDescription(lc.getValue());
 				refreshWidgets();
@@ -745,7 +755,7 @@ public class ViewQuestPanel extends ModalPanel {
 
 	private void editDescLineInternal(Widget clickedWidget, int line) {
 		if (clickedWidget instanceof BaseContentsWidget<?> embedded) {
-			EditableConfigGroup group = embedded.makeEditGroup(accepted -> {
+			EditableConfigGroup group = embedded.makeEditGroup(false, accepted -> {
 				openGui();
 				if (accepted && quest != null) {
 					quest.modifyTranslatableListValue(TranslationKey.QUEST_DESC, mutableRawDesc -> {

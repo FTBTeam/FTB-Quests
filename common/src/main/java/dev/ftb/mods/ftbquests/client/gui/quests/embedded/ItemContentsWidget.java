@@ -1,5 +1,6 @@
 package dev.ftb.mods.ftbquests.client.gui.quests.embedded;
 
+import org.jspecify.annotations.Nullable;
 import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
 import dev.ftb.mods.ftblibrary.client.config.EditableConfigGroup;
 import dev.ftb.mods.ftblibrary.icon.Icon;
@@ -15,6 +16,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+
+import java.util.List;
 
 public class ItemContentsWidget extends BaseCraftableContentsWidget<ItemContentLine, ItemStack> {
     public ItemContentsWidget(Panel parent, ItemContentLine item, QuestDescriptionLine.EditCallback editCallback) {
@@ -32,8 +35,8 @@ public class ItemContentsWidget extends BaseCraftableContentsWidget<ItemContentL
     }
 
     @Override
-    public EditableConfigGroup makeEditGroup(ConfigCallback callback) {
-        var config = super.makeEditGroup(callback);
+    public EditableConfigGroup makeEditGroup(boolean forInline, ConfigCallback callback) {
+        var config = super.makeEditGroup(forInline, callback);
 
         config.addItemStack(key, content.getResource(), content::setResource, ItemStack.EMPTY, 1)
                 .setNameKey("ftbquests.task.ftbquests.item").setOrder(-10);
@@ -51,15 +54,18 @@ public class ItemContentsWidget extends BaseCraftableContentsWidget<ItemContentL
     }
 
     @Override
-    protected boolean showRecipesOfType(Identifier recipeType) {
-        return FTBQuests.getRecipeModHelper().showRecipesOfType(getResource(), recipeType);
+    protected boolean showRecipesOfType(@Nullable Identifier recipeType, @Nullable Identifier recipeId) {
+        return FTBQuests.getRecipeModHelper().showRecipesOfType(getResource(), recipeType, recipeId);
     }
 
     @Override
     public void addMouseOverText(TooltipList list) {
         super.addMouseOverText(list);
+
+        TooltipFlag flag = Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL;
+
         list.addAll(getResource().getTooltipLines(Item.TooltipContext.of(
-                Minecraft.getInstance().level), Minecraft.getInstance().player, TooltipFlag.NORMAL)
+                Minecraft.getInstance().level), Minecraft.getInstance().player, flag)
         );
     }
 }

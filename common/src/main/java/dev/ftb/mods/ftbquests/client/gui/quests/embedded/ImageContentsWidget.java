@@ -105,8 +105,8 @@ public class ImageContentsWidget extends BaseContentsWidget<ImageContentLine> {
 	}
 
 	@Override
-	public EditableConfigGroup makeEditGroup(ConfigCallback callback) {
-		EditableConfigGroup config = super.makeEditGroup(callback);
+	public EditableConfigGroup makeEditGroup(boolean forInline, ConfigCallback callback) {
+		EditableConfigGroup config = super.makeEditGroup(forInline, callback);
 
 		ImageClickAction clickAction = ImageClickAction.fromString(content.getClickAction());
 

@@ -41,12 +41,14 @@ public abstract class BaseContentsWidget<T extends BaseResourceContentLine<?>> e
         }
     }
 
-    public EditableConfigGroup makeEditGroup(ConfigCallback callback) {
+    public EditableConfigGroup makeEditGroup(boolean forInline, ConfigCallback callback) {
         EditableConfigGroup config = new EditableConfigGroup(FTBQuestsAPI.MOD_ID + ".image", callback);
 
-        config.addInt("width", content.getWidth(), content::setWidth, 0, 1, 1000).setOrder(-5);
-        config.addInt("height", content.getHeight(), content::setHeight, 0, 1, 1000).setOrder(-5);
-        config.addEnum("align", content.getAlign(), content::setAlign, Alignment.NAME_MAP, Alignment.CENTER).setOrder(-4);
+        if (!forInline) {
+            config.addInt("width", content.getWidth(), content::setWidth, 0, 1, 1000).setOrder(-5);
+            config.addInt("height", content.getHeight(), content::setHeight, 0, 1, 1000).setOrder(-5);
+            config.addEnum("align", content.getAlign(), content::setAlign, Alignment.NAME_MAP, Alignment.CENTER).setOrder(-4);
+        }
 
         return config;
     }

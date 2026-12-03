@@ -88,6 +88,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	private final Component title;
 	private final EditableList<String, EditableString> config;
 	private final ConfigCallback callback;
+	private final int previewWidth;
 	private final Panel outerPanel;
 	private final Panel toolbarPanel;
 	private final Panel textBoxPanel;
@@ -120,8 +121,9 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		map.put(InputConstants.KEY_J, _ -> convertToJson());
 	});
 
-	public MultilineTextEditorScreen(Component title, EditableList<String, EditableString> config, ConfigCallback callback) {
+	public MultilineTextEditorScreen(Component title, int previewWidth, EditableList<String, EditableString> config, ConfigCallback callback) {
 		this.title = title;
+		this.previewWidth = previewWidth;
 		this.config = config;
 		this.callback = callback;
 
@@ -157,6 +159,10 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			if (widget != null) {
 				if (widget instanceof BaseContentsWidget<?> e) {
 					e.layout(previewPanel.width);
+				}
+				if (desc.getIndent() > 0) {
+					widget.setX(desc.getIndent());
+					widget.setWidth(previewPanel.getWidth() - desc.getIndent());
 				}
 				previewPanel.addPending(widget);
 			}
@@ -212,15 +218,16 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		toolbarPanel.setPosAndSize( 2, 2, width - 4, 18);
 		toolbarPanel.alignWidgets();
 
-		int divider = width * 3 / 5;
+		int panelInset = PreviewPanel.PANEL_INSET;
+		int scrollbarGutter = 16;
+		int divider = width - (previewWidth + scrollbarGutter + panelInset);
 		int yPos = toolbarPanel.height + 4;
 
-		textBoxPanel.setPosAndSize(2, yPos, divider - 16, height - yPos - 2);
+		textBoxPanel.setPosAndSize(2, yPos, divider - scrollbarGutter, height - yPos - 2);
 		textBoxPanel.alignWidgets();
 		scrollBar.setPosAndSize(divider - 12, textBoxPanel.posY, 10, height - textBoxPanel.posY - 4);
 
-		int panelInset = PreviewPanel.PANEL_INSET;
-		previewPanel.setPosAndSize(divider + 2 + panelInset, yPos + panelInset, width - divider - 16 - panelInset * 2, height - yPos - 2 - panelInset * 2);
+		previewPanel.setPosAndSize(divider + 2 + panelInset, yPos + panelInset, width - divider - scrollbarGutter - panelInset * 2, height - yPos - 2 - panelInset * 2);
 		previewPanel.alignWidgets();
 		previewScrollBar.setPosAndSize(width - 12, previewPanel.posY, 10,  previewPanel.height);
 	}
@@ -323,7 +330,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			if (!thisLine.startsWith("{")) {
 				Component parsed = TextUtils.parseRawTextAsComponent(thisLine, FTBQuestsClient.holderLookup());
 				ComponentSerialization.CODEC.encodeStart(JsonOps.INSTANCE, parsed)
-						.ifSuccess(json -> replaceText(lineExtents, json.getAsString()));
+						.ifSuccess(json -> replaceText(lineExtents, json.toString()));
 			}
 		}
 	}
@@ -438,6 +445,20 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	}
 
 	private void insertJsonElement(String element) {
+		insertJsonElement(element, null);
+	}
+
+	/**
+	 * Insert a JSON element into the current line at the cursor, or in place of the given selection
+	 * (which must lie within a single physical line), converting the line to JSON if necessary.
+	 */
+	private void insertJsonElement(String element, @Nullable StringExtents selection) {
+		if (selection != null) {
+			// put the cursor inside the selected range so the right physical line is found
+			textBox.setSelecting(false);
+			textBox.seekCursor(Whence.ABSOLUTE, selection.start());
+		}
+
 		StringExtents lineExtents = getPhysicalLineExtents();
 		String line = textBox.getText().substring(lineExtents.start(), lineExtents.end());
 
@@ -447,8 +468,11 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			return;
 		}
 
-		int offset = textBox.cursorPos() - lineExtents.start();
-		replaceText(lineExtents, JsonLineEditor.insertElement(line, offset, element, looksLikeJsonText(line)));
+		boolean isJson = looksLikeJsonText(line);
+		String newLine = selection == null ?
+				JsonLineEditor.insertElement(line, textBox.cursorPos() - lineExtents.start(), element, isJson) :
+				JsonLineEditor.replaceRange(line, selection.start() - lineExtents.start(), selection.end() - lineExtents.start(), element, isJson);
+		replaceText(lineExtents, newLine);
 	}
 
 	private StringExtents getPhysicalLineExtents() {
@@ -473,13 +497,26 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		int cursor = textBox.cursorPos();
 		boolean inline = b.isLeft();  // left button to insert inline, right button to insert block
 
+		// any selection (inline only) is replaced by the new component; remember it now, since it's lost while the edit screen is open
+		StringExtents selection = null;
+		if (inline && textBox.hasSelection()) {
+			if (textBox.getSelectedText().contains("\n")) {
+				errorToPlayer("ftbquests.gui.error.selection_multiple_lines");
+				return;
+			}
+			selection = textBox.getSelected();
+		}
+		final StringExtents finalSelection = selection;
+
 		var widget = function.apply(this);
-		EditableConfigGroup group = widget.makeEditGroup(accepted -> {
+		EditableConfigGroup group = widget.makeEditGroup(inline, accepted -> {
 			openGui();
 			var provider = ClientQuestFile.getInstance().holderLookup();
 			if (accepted) {
 				if (inline) {
-					insertJsonElement(widget.getContent().asInlineComponentJson(provider));
+					String replacing = finalSelection == null ? null : textBox.getText().substring(finalSelection.start(), finalSelection.end());
+					JsonElement json = widget.getContent().asInlineComponentJson(provider, replacing);
+					insertJsonElement(json.toString(), finalSelection);
 				} else {
 					textBox.seekCursor(Whence.ABSOLUTE, cursor);
 					insertAtEndOfLine("\n" + widget.getContent().asBlockComponentJson(provider));

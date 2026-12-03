@@ -2,6 +2,9 @@ package dev.ftb.mods.ftbquests.client.gui.quests.embedded;
 
 import dev.ftb.mods.ftblibrary.client.config.ConfigCallback;
 import dev.ftb.mods.ftblibrary.client.config.EditableConfigGroup;
+import dev.ftb.mods.ftblibrary.client.config.editable.EditableConfigValue;
+import dev.ftb.mods.ftblibrary.util.NameMap;
+import dev.ftb.mods.ftbquests.FTBQuests;
 import dev.ftb.mods.ftblibrary.client.icon.IconHelper;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icon;
@@ -14,9 +17,14 @@ import dev.ftb.mods.ftblibrary.util.TextComponentUtils;
 import dev.ftb.mods.ftbquests.client.FTBQuestsClient;
 import dev.ftb.mods.ftbquests.util.component.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import dev.ftb.mods.ftbquests.client.ClientQuestFile;
+import dev.ftb.mods.ftbquests.util.TextUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+import java.util.stream.Stream;
 
 public abstract class BaseCraftableContentsWidget<C extends CraftableResourceContentLine<V>, V> extends BaseContentsWidget<C> {
     public static final int TEXT_OFFSET = 5;
@@ -49,23 +57,45 @@ public abstract class BaseCraftableContentsWidget<C extends CraftableResourceCon
 
     protected abstract void showRecipes();
 
-    protected abstract boolean showRecipesOfType(Identifier recipeType);
+    protected abstract boolean showRecipesOfType(@Nullable Identifier recipeType, @Nullable Identifier recipeId);
 
     public V getResource() {
         return content.getResource();
     }
 
-    @Override
-    public EditableConfigGroup makeEditGroup(ConfigCallback callback) {
-        EditableConfigGroup config = super.makeEditGroup(callback).setNameKey("ftbquests.task.ftbquests." + key);
+    protected List<String> getKnownRecipeTypeIds() {
+        return Stream.concat(Stream.of(""), FTBQuests.getRecipeModHelper().getKnownRecipeTypeIds().stream().map(Identifier::toString))
+                .sorted().toList();
+    }
 
-        config.addString("recipe_type", content.getRecipeType(), content::setRecipeType, "")
-                .setNameKey("ftbquests.resource.recipe_type")
-                .setOrder(1);
-        config.addColor("bg_color", content.getBgColor(), content::setBgColor, Color4I.BLACK).withAlphaEditing()
-                .setNameKey("ftbquests.resource.bg_color").setOrder(2);
+    protected List<String> getKnownRecipeIds() {
+        var ids = ClientQuestFile.getInstance().getKnownRecipeIds();
+        return ids.isEmpty() ? List.of() : Stream.concat(Stream.of(""), ids.stream()).sorted().toList();
+    }
+
+    @Override
+    public EditableConfigGroup makeEditGroup(boolean forInline, ConfigCallback callback) {
+        EditableConfigGroup config = super.makeEditGroup(forInline, callback).setNameKey("ftbquests.task.ftbquests." + key);
+
+        var typeIds = getKnownRecipeTypeIds();
+        EditableConfigValue<String> type = typeIds.size() <= 1 ?
+                config.addString("recipe_type", content.getRecipeType(), content::setRecipeType, "") :
+                config.addEnum("recipe_type", content.getRecipeType(), content::setRecipeType, NameMap.of("", typeIds).create());
+        type.setNameKey("ftbquests.resource.recipe_type").setOrder(1);
+
+        var recipeIds = getKnownRecipeIds();
+        EditableConfigValue<String> id = recipeIds.isEmpty() ?
+                config.addString("recipe_id", content.getRecipeId(), content::setRecipeId, "") :
+                config.addEnum("recipe_id", content.getRecipeId(), content::setRecipeId, NameMap.of("", recipeIds).create());
+
+        id.setNameKey("ftbquests.resource.recipe_id").setCanEdit(() -> !type.getValue().isEmpty()).setOrder(2);
+
+        if (!forInline) {
+            config.addColor("bg_color", content.getBgColor(), content::setBgColor, Color4I.BLACK).withAlphaEditing()
+                    .setNameKey("ftbquests.resource.bg_color").setOrder(3);
+        }
         config.addColor("text_color", content.getTextColor(), content::setTextColor, Color4I.BLACK).withAlphaEditing()
-                .setNameKey("ftbquests.resource.text_color").setOrder(2);
+                .setNameKey("ftbquests.resource.text_color").setOrder(3);
 
         return config.setNameKey("ftbquests.task.ftbquests." + key);
     }
@@ -99,17 +129,14 @@ public abstract class BaseCraftableContentsWidget<C extends CraftableResourceCon
                 return true;
             }
 
-            String recipeType = getContent().getRecipeType();
-            if (!recipeType.isEmpty()) {
-                var type = Identifier.tryParse(recipeType);
-                if (type != null) {
-                    if (!showRecipesOfType(type)) {
-                        FTBQuestsClient.showInfoToast(Component.literal("No such recipe"), Icons.BARRIER, Component.empty());
-                    }
-                }
-            } else {
+            Identifier type = TextUtils.maybeIdentifier(getContent().getRecipeType());
+            Identifier id = TextUtils.maybeIdentifier(getContent().getRecipeId());
+            if (type == null) {
                 showRecipes();
+            } else if (!showRecipesOfType(type, id)) {
+                FTBQuestsClient.showInfoToast(Component.literal("No matching recipes"), Icons.BARRIER, Component.empty());
             }
+
             return true;
         }
         return false;

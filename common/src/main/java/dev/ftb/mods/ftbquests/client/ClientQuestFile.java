@@ -3,6 +3,7 @@ package dev.ftb.mods.ftbquests.client;
 import dev.ftb.mods.ftblibrary.client.util.ClientUtils;
 import dev.ftb.mods.ftblibrary.platform.Env;
 import dev.ftb.mods.ftblibrary.platform.network.Play2ServerNetworking;
+import dev.ftb.mods.ftblibrary.util.Lazy;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbquests.FTBQuests;
 import dev.ftb.mods.ftbquests.client.gui.EmergencyItemsScreen;
@@ -19,9 +20,11 @@ import dev.ftb.mods.ftbteams.api.client.KnownClientPlayer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -45,6 +48,8 @@ public class ClientQuestFile extends BaseQuestFile {
 	private boolean editorPermission;
 
 	private final QuestFileChangelog changelog = new QuestFileChangelog();
+
+	private final Lazy<Collection<String>> knownRecipeIds = Lazy.of(this::computeRecipeIds);
 
 	public static boolean exists() {
 		return INSTANCE != null && INSTANCE.isValid();
@@ -166,6 +171,7 @@ public class ClientQuestFile extends BaseQuestFile {
 		super.clearCachedData();
 
 		QuestTheme.getInstance().clearCache();
+		knownRecipeIds.invalidate();
 	}
 	
 	@Override
@@ -270,4 +276,17 @@ public class ClientQuestFile extends BaseQuestFile {
     public QuestFileChangelog getChangelog() {
         return changelog;
     }
+
+	public Collection<String> getKnownRecipeIds() {
+		return knownRecipeIds.get();
+	}
+
+	public void clearRecipeIdCache() {
+		knownRecipeIds.invalidate();
+	}
+
+	private Collection<String> computeRecipeIds() {
+		// the 26.1 client has no recipe manager data, so ask the recipe mod integration (JEI/EMI/etc.) instead
+		return FTBQuests.getRecipeModHelper().getKnownRecipeIds().stream().map(Identifier::toString).sorted().toList();
+	}
 }
