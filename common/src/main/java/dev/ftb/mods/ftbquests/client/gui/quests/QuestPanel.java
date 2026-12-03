@@ -281,7 +281,14 @@ public class QuestPanel extends Panel {
 						);
 
 				for (QuestButton button : qb.getDependencies().values()) {
-					if (button.shouldDraw() && button.quest != selectedQuest && qb.quest != selectedQuest && !button.getDependencyLineSettings().shouldHideDependentLines() && !qb.getDependencyLineSettings().shouldHideDependencyLines(button.quest)) {
+					if (button.shouldDraw()
+							&& button.quest != selectedQuest
+							&& qb.quest != selectedQuest
+							&& !button.isMouseOver()
+							&& !qb.isMouseOver()
+							&& !button.getDependencyLineSettings().shouldHideDependentLines()
+							&& !qb.getDependencyLineSettings().shouldHideDependencyLines(button.quest))
+					{
 						renderConnection(qb, button, graphics.pose(), lineWidth,
 								c.redi(), c.greeni(), c.bluei(), c.alphai(), c.alphai(),
 								mu, tesselator);
