@@ -37,8 +37,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Whence;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -46,7 +46,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
@@ -56,6 +55,9 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 	private static final Pattern STRIP_FORMATTING_PATTERN = Pattern.compile("(?i)([&\\u00A7])([0-9A-FK-ORZ]|#[0-9A-Fa-f]{6})");
 	private static final int MAX_UNDO = 10;
+	private static final int SCROLLBAR_GUTTER = 16;
+	private static final int SCROLLBAR_WIDTH = 10;
+
 	protected static final String HOVER_TEXT_TEMPLATE = """
             { "text": "%s", "hoverEvent": %s }""";
 	protected static final String LINK_TEXT_TEMPLATE = """
@@ -195,17 +197,18 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		toolbarPanel.alignWidgets();
 
 		int panelInset = PreviewPanel.PANEL_INSET;
-		int scrollbarGutter = 16;
-		int divider = width - (previewWidth + scrollbarGutter + panelInset);
+
+		int scrollbarInset = (SCROLLBAR_GUTTER - SCROLLBAR_WIDTH) / 2;
+		int previewStart = width - (previewWidth + SCROLLBAR_GUTTER);
 		int yPos = toolbarPanel.height + 4;
 
-		textBoxPanel.setPosAndSize(2, yPos, divider - scrollbarGutter, height - yPos - 2);
+		textBoxPanel.setPosAndSize(panelInset, yPos, previewStart - SCROLLBAR_GUTTER - panelInset, height - yPos - 2);
 		textBoxPanel.alignWidgets();
-		scrollBar.setPosAndSize(divider - 12, textBoxPanel.posY, 10, height - textBoxPanel.posY - 4);
+		scrollBar.setPosAndSize(textBoxPanel.getPosX() + textBoxPanel.getWidth() + scrollbarInset, textBoxPanel.posY, SCROLLBAR_WIDTH, textBoxPanel.height);
 
-		previewPanel.setPosAndSize(divider + 2 + panelInset, yPos + panelInset, width - divider - scrollbarGutter - panelInset * 2, height - yPos - 2 - panelInset * 2);
+		previewPanel.setPosAndSize(previewStart, yPos + panelInset, previewWidth, height - yPos - 2 - panelInset * 2);
 		previewPanel.alignWidgets();
-		previewScrollBar.setPosAndSize(width - 12, previewPanel.posY, 10,  previewPanel.height);
+		previewScrollBar.setPosAndSize(previewPanel.getPosX() + previewWidth + scrollbarInset, scrollBar.posY, SCROLLBAR_WIDTH,  scrollBar.height);
 	}
 
 	@Override
@@ -599,6 +602,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			if (newWidth != lastWidth) {
 				lastWidth = newWidth;
 				textBox.setWidth(newWidth);
+				align(WidgetLayout.VERTICAL); // forces recalc of panel's content height so scrollbar is right
 				setScrollY(0);
 			}
 			textBox.seekCursor(Whence.ABSOLUTE, cursorPos);
@@ -615,7 +619,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 	}
 
 	private static class PreviewPanel extends Panel {
-		private static final int PANEL_INSET = 4;
+		private static final int PANEL_INSET = 2;
 
 		private final List<Widget> pending = new ArrayList<>();
 
@@ -643,7 +647,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 		@Override
 		public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
 			Color4I.BLACK.withAlpha(40).draw(graphics, x - PANEL_INSET, y - PANEL_INSET, w + PANEL_INSET * 2, h + PANEL_INSET * 2);
-			GuiHelper.drawHollowRect(graphics, x - PANEL_INSET, y - PANEL_INSET, w + PANEL_INSET * 2, h + PANEL_INSET * 2, Color4I.rgb(0x800080), false);
+			GuiHelper.drawHollowRect(graphics, x - PANEL_INSET, y - PANEL_INSET, w + PANEL_INSET * 2, h + PANEL_INSET * 2, Color4I.rgb(0x80800080), false);
 		}
 
 		public void clearPending() {
