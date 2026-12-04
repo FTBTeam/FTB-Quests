@@ -15,6 +15,8 @@ import dev.ftb.mods.ftblibrary.ui.MultilineTextBox.StringExtents;
 import dev.ftb.mods.ftblibrary.ui.input.Key;
 import dev.ftb.mods.ftblibrary.ui.input.KeyModifiers;
 import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.ui.layout.Align;
+import dev.ftb.mods.ftblibrary.ui.layout.Insets;
 import dev.ftb.mods.ftblibrary.ui.misc.NordColors;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbquests.api.FTBQuestsAPI;
@@ -798,7 +800,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 		@Override
 		protected @Nullable WidgetLayout getLayout() {
-			return WidgetLayout.horizontal().build();
+			return WidgetLayout.horizontal().padding(Insets.of(1)).crossAlign(Align.CENTER).build();
 		}
 
 		@Override
@@ -821,6 +823,11 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 		public ToolbarButton(Panel panel, Component txt, Consumer<MouseButton> onClick) {
 			this(panel, txt, Color4I.empty(), onClick);
+		}
+
+		@Override
+		public boolean renderTitleInCenter() {
+			return true;
 		}
 
 		@Override
@@ -850,6 +857,12 @@ public class MultilineTextEditorScreen extends BaseScreen {
 			if (!activePredicate.getAsBoolean()) {
 				Color4I.BLACK.withAlpha(128).draw(graphics, x, y, w, h);
 			}
+		}
+
+		@Override
+		public void drawBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+			NordColors.POLAR_NIGHT_2.draw(graphics, x, y, w, h);
+			GuiHelper.drawHollowRect(graphics, x, y, w, h, Color4I.BLACK, false);
 		}
 
 		public ToolbarButton withTooltip(Component... lines) {
