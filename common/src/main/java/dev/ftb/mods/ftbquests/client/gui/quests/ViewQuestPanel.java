@@ -836,7 +836,7 @@ public class ViewQuestPanel extends ModalPanel {
 		private void gotoLink(QuestLink link) {
 			questScreen.closeQuest();
 			questScreen.selectChapter(link.getChapter());
-			questScreen.questPanel.scrollTo(link.getX() + 0.5D, link.getX() + 0.5D);
+			questScreen.questPanel.scrollTo(link.getX() + 0.5D, link.getY() + 0.5D);
 		}
 
 		@Override
