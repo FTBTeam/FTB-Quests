@@ -42,7 +42,7 @@ public class TextUtils {
 
         // some legacy handling
         if (str2.startsWith("{image:") && str2.endsWith("}")) {
-            return ImageContentLine.fromLegacy(str2.substring(1, str.length() - 1));
+            return ImageContentLine.fromLegacy(str2.substring(1, str2.length() - 1));
         } else if (str2.startsWith("{open_url:") && str2.endsWith("}")) {
             return new TextContentLine(createOpenUrl(str2, provider));
         } else if (str2.equals("{@pagebreak}")) {

@@ -9,6 +9,7 @@ import dev.ftb.mods.ftblibrary.ui.layout.*;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.QuestObject;
+import dev.ftb.mods.ftbquests.quest.TeamData;
 import dev.ftb.mods.ftbquests.quest.theme.property.ThemeProperties;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -81,8 +82,9 @@ public class DepSidePanel extends Panel {
         depQuests.clear();
 
         if (parent instanceof ViewQuestPanel vqp && vqp.getViewedQuest() != null) {
+            TeamData data = ClientQuestFile.getInstance().selfTeamData;
             Stream<QuestObject> s = dependencies ? vqp.getViewedQuest().streamDependencies() : vqp.getViewedQuest().getDependants().stream();
-            List<Quest> deps = s.filter(qo -> qo.isValid() && qo instanceof Quest)
+            List<Quest> deps = s.filter(qo -> qo.isValid() && qo.isVisible(data) && qo instanceof Quest)
                     .map(qo -> (Quest) qo)
                     .toList();
             depQuests.addAll(deps);
