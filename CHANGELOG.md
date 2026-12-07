@@ -6,9 +6,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2101.1.40]
 
+### Added
+* Quest view panel dependency buttons (left/right arrows) now open side panels instead of basic context menus
+  * Left side panel shows quest dependencies (quests that this quest depends on)
+  * Right side panel shows quest dependents (quests that depend on this quest)
+  * Can be filtered by all/completed/uncompleted
+* The pinned quests tracker is now movable while the quest screen is open
+  * Clicking quests in it jumps to that quest
+  * Can show just quests, or quests and their associated tasks
+* The multiline text editor now includes a live preview panel on the right
+  * Its width is the same as live quest view panel's width for an accurately-formatted preview
+* Added buttons to the multiline text editor toolbar to insert item & fluid links (either as inline or block objects)
+  * Clicking these opens the related JEI recipe(s) if FTB XMod Compat is also installed
+  * Can be filtered to show specific JEI recipe types or a specific recipe ID
+* Multiline text editor gets the backport hover text insertion toolbar button from 26.1
+
+### Changed
+* Confirmation screens now use the new FTB Library `ConfirmationModal` for yes/no confirmations
+* Quest view panel no longer offers direct single-line editing of quest text (double-clicking a line in edit mode)
+  * Use the multiline editor now; it offers a much better GUI for this
+
 ### Fixed
 * Better width calculation for the reward selector screen (button text in some languages could overflow the panel width)
 * Prevent italic quest description text from getting clipped by one pixel on the left edge
+* Fixed quest dependency lines sometimes being rendered slightly too long (thanks @MR-kartoshki)
+* Reward selector screen width is now better calculated (buttons were too wide with some translations)
+* Fixed quest dependency lines getting drawn more often than they needed to be
+* Fixed jumping to a quest link from the quest view panel context menu landing at the wrong Y position
 
 ## [2101.1.39]
 
