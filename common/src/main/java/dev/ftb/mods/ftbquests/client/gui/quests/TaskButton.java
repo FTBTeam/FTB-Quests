@@ -48,11 +48,17 @@ import java.util.Optional;
 public class TaskButton extends Button {
 	private final QuestScreen questScreen;
 	final Task task;
+	private boolean forSidePanel = false;  // true if being drawn on a dependency side panel
 
 	public TaskButton(Panel panel, Task task) {
 		super(panel, task.getTitle(), Icons.ACCEPT);
 		questScreen = (QuestScreen) panel.getGui();
 		this.task = task;
+	}
+
+	public TaskButton forSidePanel() {
+		forSidePanel = true;
+		return this;
 	}
 
 	@Override
@@ -63,7 +69,7 @@ public class TaskButton extends Button {
 
 	@Override
 	public boolean mousePressed(MouseButton button) {
-		if (isMouseOver()) {
+		if (!forSidePanel && isMouseOver()) {
 			if (button.isRight() || getWidgetType() != WidgetType.DISABLED) {
 				onClicked(button);
 			}
@@ -75,6 +81,9 @@ public class TaskButton extends Button {
 
 	@Override
 	public void onClicked(MouseButton button) {
+		if (forSidePanel) {
+			return;
+		}
 		if (button.isLeft()) {
 			if (task.getQuestFile().canEdit() && Minecraft.getInstance().hasAltDown()) {
 				task.onEditButtonClicked(questScreen);
@@ -186,7 +195,9 @@ public class TaskButton extends Button {
 			list.add(Component.translatable("ftbquests.quest.misc.optional_task").withStyle(ChatFormatting.GRAY));
 		}
 
-		task.addMouseOverText(list, teamData);
+		if (!forSidePanel) {
+			task.addMouseOverText(list, teamData);
+		}
 	}
 
 	@Override
@@ -215,9 +226,17 @@ public class TaskButton extends Button {
 
 	@Override
 	public void draw(GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
-		int bs = h >= 32 ? 32 : 16;
+		int iconW, iconH;
+		if (forSidePanel) {
+			iconW = w;
+			iconH = h;
+		} else {
+			int bs = h >= 32 ? 32 : 16;
+			iconW = bs;
+			iconH = bs;
+		}
 		drawBackground(graphics, theme, x, y, w, h);
-		drawIcon(graphics, theme, x + (w - bs) / 2, y + (h - bs) / 2, bs, bs);
+		drawIcon(graphics, theme, x + (w - iconW) / 2, y + (h - iconH) / 2, iconW, iconH);
 
 		graphics.nextStratum();
 
