@@ -76,6 +76,7 @@ public class FTBQuestsNetClient {
 			toOpen = object;
 		}
 		file.clearCachedData();
+		PinnedQuestsTracker.INSTANCE.refreshImmediately();
 
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (toOpen instanceof final QuestObject qo && player != null && creator.equals(player.getUUID())) {
@@ -107,6 +108,9 @@ public class FTBQuestsNetClient {
 				ClientQuestFile.INSTANCE.getTranslationManager().removeAllTranslations(object);
 			}
 		}
+		ClientQuestFile.INSTANCE.clearCachedData();
+		// note: Quest#editedFromGUI doesn't go via ClientQuestFile#refreshGui, so refresh explicitly
+		PinnedQuestsTracker.INSTANCE.refreshImmediately();
 	}
 
 	public static void notifyPlayerOfCompletion(long id) {
@@ -148,6 +152,7 @@ public class FTBQuestsNetClient {
 			object.getQuestFile().clearCachedData();
 			object.editedFromGUI();
 			FTBQuests.getRecipeModHelper().refreshRecipes(object);
+			PinnedQuestsTracker.INSTANCE.refreshImmediately();
 		}
 	}
 

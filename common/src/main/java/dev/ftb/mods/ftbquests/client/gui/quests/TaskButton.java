@@ -28,7 +28,6 @@ import dev.ftb.mods.ftbquests.util.TextUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.TagKey;
@@ -38,11 +37,11 @@ import net.minecraft.world.item.ItemStack;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 public class TaskButton extends Button {
 	private final QuestScreen questScreen;
 	final Task task;
+	private boolean forSidePanel = false;  // true if being drawn on a dependency side panel
 
 	public TaskButton(Panel panel, Task task) {
 		super(panel, task.getTitle(), Icons.ACCEPT);
@@ -50,9 +49,14 @@ public class TaskButton extends Button {
 		this.task = task;
 	}
 
+	public TaskButton forSidePanel() {
+		forSidePanel = true;
+		return this;
+	}
+
 	@Override
 	public boolean mousePressed(MouseButton button) {
-		if (isMouseOver()) {
+		if (!forSidePanel && isMouseOver()) {
 			if (button.isRight() || getWidgetType() != WidgetType.DISABLED) {
 				onClicked(button);
 			}
@@ -70,6 +74,9 @@ public class TaskButton extends Button {
 
 	@Override
 	public void onClicked(MouseButton button) {
+		if (forSidePanel) {
+			return;
+		}
 		if (button.isLeft()) {
 			if (task.getQuestFile().canEdit() && ScreenWrapper.hasAltDown()) {
 				task.onEditButtonClicked(questScreen);
@@ -100,7 +107,7 @@ public class TaskButton extends Button {
 									ThemeProperties.RELOAD_ICON.get(),
 									b -> {
 										if (tags.size() == 1) {
-											setTagFilterAndSave(itemTask, adapter, tags.get(0));
+											setTagFilterAndSave(itemTask, adapter, tags.getFirst());
 										} else {
 											new TagSelectionScreen(tags, itemTask, adapter).openGui();
 										}
@@ -127,24 +134,6 @@ public class TaskButton extends Button {
 
 			builder.openContextMenu(getGui());
 		}
-	}
-
-	private static String stackToString(ItemStack itemStack) {
-		StringBuilder builder = new StringBuilder(BuiltInRegistries.ITEM.getKey(itemStack.getItem()).toString());
-
-		String compData = itemStack.getComponents().stream()
-				.filter(c -> !c.value().equals(itemStack.getItem().components().get(c.type())))
-				.map(c -> c.type() + "=\"" + c.value() + "\"")
-				.collect(Collectors.joining(","));
-		if (!compData.isEmpty()) {
-			builder.append("[").append(compData).append("]");
-		}
-
-		if (itemStack.getCount() > 1) {
-			builder.append(" ").append(itemStack.getCount());
-		}
-
-		return builder.toString();
 	}
 
 	private void setTagFilterAndSave(ItemTask itemTask, ItemFilterAdapter adapter, TagKey<Item> tag) {
@@ -199,7 +188,9 @@ public class TaskButton extends Button {
 			list.add(Component.translatable("ftbquests.quest.misc.optional_task").withStyle(ChatFormatting.GRAY));
 		}
 
-		task.addMouseOverText(list, teamData);
+		if (!forSidePanel) {
+			task.addMouseOverText(list, teamData);
+		}
 	}
 
 	@Override
@@ -216,10 +207,18 @@ public class TaskButton extends Button {
 
 	@Override
 	public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-		int bs = h >= 32 ? 32 : 16;
+		int iconW, iconH;
+		if (forSidePanel) {
+			iconW = w;
+			iconH = h;
+		} else {
+			int bs = h >= 32 ? 32 : 16;
+			iconW = bs;
+			iconH = bs;
+		}
 		GuiHelper.setupDrawing();
 		drawBackground(graphics, theme, x, y, w, h);
-		drawIcon(graphics, theme, x + (w - bs) / 2, y + (h - bs) / 2, bs, bs);
+		drawIcon(graphics, theme, x + (w - iconW) / 2, y + (h - iconH) / 2, iconW, iconH);
 
 		if (questScreen.file.selfTeamData == null) {
 			return;
@@ -276,7 +275,7 @@ public class TaskButton extends Button {
 					.map(t -> getTheme().getStringWidth(t.location().toString()))
 					.max(Comparator.naturalOrder())
 					.orElse(100);
-			setSize(Math.max(titleW, w) + 20, getScreen().getGuiScaledHeight() * 3 / 4);
+			setSize(Math.max(titleW, w) + 20, getWindow().getGuiScaledHeight() * 3 / 4);
 
 			return true;
 		}

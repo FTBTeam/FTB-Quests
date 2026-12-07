@@ -85,7 +85,7 @@ public class EditRewardTableScreen extends AbstractButtonListScreen {
 	@Override
 	protected void doCancel() {
 		if (changed) {
-			openYesNo(Component.translatable("ftblibrary.unsaved_changes"), Component.empty(), parentScreen);
+			openConfirmationModal(Component.translatable("ftblibrary.unsaved_changes"), parentScreen).withButtonIcons(Icons.BIN, Icons.UNDO);
 		} else {
 			parentScreen.run();
 		}
@@ -223,7 +223,7 @@ public class EditRewardTableScreen extends AbstractButtonListScreen {
 
 			if (button.isLeft()) {
 				if (getMouseX() > getX() + width - 13) {
-					openYesNo(Component.translatable("delete_item", wr.getReward().getTitle()), Component.empty(), this::doDeletion);
+					openConfirmationModal(Component.translatable("delete_item", wr.getReward().getTitle()), this::doDeletion).withButtonIcons(Icons.BIN, Icons.UNDO);
 				} else if (getMouseX() > getX() + width - 26) {
 					setEntryWeight();
 				} else {
@@ -236,7 +236,7 @@ public class EditRewardTableScreen extends AbstractButtonListScreen {
 				contextMenu.add(new ContextMenuItem(Component.translatable("ftbquests.reward_table.set_weight"), ItemIcon.getItemIcon(Items.ANVIL),
 						b -> setEntryWeight()));
 				contextMenu.add(new ContextMenuItem(Component.translatable("gui.remove"), Icons.BIN, b -> doDeletion())
-						.setYesNoText(Component.translatable("delete_item", wr.getReward().getTitle())));
+						.setYesNoText(Component.translatable("delete_item", wr.getReward().getTitle()), Icons.BIN, Icons.UNDO));
 				EditRewardTableScreen.this.openContextMenu(contextMenu);
 			}
 		}

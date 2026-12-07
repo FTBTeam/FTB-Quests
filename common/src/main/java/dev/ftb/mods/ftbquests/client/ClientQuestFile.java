@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.Env;
 import dev.ftb.mods.ftblibrary.icon.Icons;
+import dev.ftb.mods.ftblibrary.util.Lazy;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftblibrary.util.client.ClientUtils;
 import dev.ftb.mods.ftbquests.FTBQuests;
@@ -24,10 +25,12 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,6 +50,8 @@ public class ClientQuestFile extends BaseQuestFile {
 	private boolean editorPermission;
 
 	private final QuestFileChangelog changelog = new QuestFileChangelog();
+
+	private final Lazy<Collection<String>> knownRecipeIds = Lazy.of(this::computeRecipeIds);
 
 	public static boolean exists() {
 		return INSTANCE != null && INSTANCE.isValid();
@@ -91,6 +96,8 @@ public class ClientQuestFile extends BaseQuestFile {
 	@Override
 	public void refreshGui() {
 		clearCachedData();
+		// quest objects were edited or deleted; make sure the pinned quests tracker doesn't show stale data
+		PinnedQuestsTracker.INSTANCE.refreshImmediately();
 
 		if (questScreen != null) {
 			persistedData = questScreen.getPersistedScreenData();
@@ -132,7 +139,9 @@ public class ClientQuestFile extends BaseQuestFile {
 			if (isDisableGui() && !canEdit()) {
 				Minecraft.getInstance().getToasts().addToast(new CustomToast(Component.translatable("item.ftbquests.book.disabled"), Icons.BARRIER, Component.empty()));
 			} else if (selfTeamData.isLocked()) {
-				Component msg = lockMessage.isEmpty() ? Component.literal("Quests locked!") : TextUtils.parseRawText(lockMessage, holderLookup());
+				Component msg = lockMessage.isEmpty() ?
+						Component.literal("Quests locked!") :
+						TextUtils.parseRawTextAsComponent(lockMessage, holderLookup());
 				Minecraft.getInstance().getToasts().addToast(new CustomToast(msg, Icons.BARRIER, Component.empty()));
 			} else {
 				if (canEdit()) {
@@ -175,6 +184,7 @@ public class ClientQuestFile extends BaseQuestFile {
 		super.clearCachedData();
 
 		QuestTheme.getInstance().clearCache();
+		knownRecipeIds.invalidate();
 	}
 
 	@Override
@@ -266,5 +276,17 @@ public class ClientQuestFile extends BaseQuestFile {
 
 	public boolean isChapterSelected(Chapter chapter) {
 		return getQuestScreen().map(screen -> screen.isChapterSelected(chapter)).orElse(false);
+	}
+
+	public Collection<String> getKnownRecipeIds() {
+		return knownRecipeIds.get();
+	}
+
+	public void clearRecipeIdCache() {
+		knownRecipeIds.invalidate();
+	}
+
+	private Collection<String> computeRecipeIds() {
+		return FTBQuestsClient.getClientLevel().getRecipeManager().getRecipeIds().map(ResourceLocation::toString).sorted().toList();
 	}
 }

@@ -74,6 +74,7 @@ public class QuestScreen extends BaseScreen {
 	public final OtherButtonsPanelBottom otherButtonsBottomPanel;
 	public final OtherButtonsPanelTop otherButtonsTopPanel;
 	public final ViewQuestPanel viewQuestPanel;
+	final PinnedQuestsWidget pinnedQuestsWidget;
 
 	public QuestScreen(ClientQuestFile clientQuestFile, @Nullable PersistedData persistedData) {
 		file = clientQuestFile;
@@ -87,6 +88,7 @@ public class QuestScreen extends BaseScreen {
 		otherButtonsBottomPanel = new OtherButtonsPanelBottom(this);
 		otherButtonsTopPanel = new OtherButtonsPanelTop(this);
 		viewQuestPanel = new ViewQuestPanel(this);
+		pinnedQuestsWidget = new PinnedQuestsWidget(this);
 
 		// defer restoring data till the first tick; things like scroll pos etc. are dependent
 		// on all the widgets being present
@@ -138,6 +140,7 @@ public class QuestScreen extends BaseScreen {
 		add(expandChaptersButton);
 		add(otherButtonsBottomPanel);
 		add(otherButtonsTopPanel);
+		add(pinnedQuestsWidget);
 	}
 
 	@Override
@@ -312,7 +315,7 @@ public class QuestScreen extends BaseScreen {
 					b -> file.deleteObjects(List.of(delId)),
 					FTBQuestsKeyMappings.KEY_GUI_DELETE);
 			if (!isShiftKeyDown()) {
-				delete.setYesNoText(Component.translatable("delete_item", delObject.getTitle()));
+				delete.setYesNoText(Component.translatable("delete_item", delObject.getTitle()), Icons.BIN, Icons.UNDO);
 			}
 			contextMenu.add(delete);
 		}
@@ -323,14 +326,14 @@ public class QuestScreen extends BaseScreen {
 						ThemeProperties.RELOAD_ICON.get(),
 						b -> ChangeProgressMessage.sendToServer(file.selfTeamData, object, progressChange -> progressChange.setReset(true)),
 						FTBQuestsKeyMappings.KEY_GUI_RESET_OBJ
-				).setYesNoText(Component.translatable("ftbquests.gui.reset_progress_q")));
+				).setYesNoText(Component.translatable("ftbquests.gui.reset_progress_q"), Icons.BIN, Icons.UNDO));
 			}
 			if (!file.selfTeamData.isCompleted(qo)) {
 				contextMenu.add(new TooltipContextMenuItem(Component.translatable("ftbquests.gui.complete_instantly"),
 						ThemeProperties.CHECK_ICON.get(),
 						b -> ChangeProgressMessage.sendToServer(file.selfTeamData, object, progressChange -> progressChange.setReset(false)),
 						FTBQuestsKeyMappings.KEY_GUI_COMPLETE_OBJ
-				).setYesNoText(Component.translatable("ftbquests.gui.complete_instantly_q")));
+				).setYesNoText(Component.translatable("ftbquests.gui.complete_instantly_q"), Icons.BIN, Icons.UNDO));
 			}
 		}
 
@@ -559,7 +562,7 @@ public class QuestScreen extends BaseScreen {
 				deleteSelectedObjects();
 			} else {
 				Component title = Component.translatable("delete_item", Component.translatable("ftbquests.objects", selectedObjects.size()));
-				getGui().openYesNo(title, Component.empty(), this::deleteSelectedObjects);
+				getGui().openConfirmationModal(title, this::deleteSelectedObjects).withButtonIcons(Icons.BIN, Icons.UNDO);
 			}
 		} else {
 			getHoveredObject().ifPresent(m -> {
@@ -567,7 +570,7 @@ public class QuestScreen extends BaseScreen {
 					file.deleteObjects(List.of(m.getMovableID()));
 				} else {
 					Component title = Component.translatable("delete_item", Component.literal("'").append(m.getTitle()).append("'"));
-					getGui().openYesNo(title, Component.empty(), () -> file.deleteObjects(List.of(m.getMovableID())));
+					getGui().openConfirmationModal(title, () -> file.deleteObjects(List.of(m.getMovableID()))).withButtonIcons(Icons.BIN, Icons.UNDO);
 				}
 			});
 		}
@@ -739,8 +742,10 @@ public class QuestScreen extends BaseScreen {
 	}
 
 	private void handleProgressChange(QuestObjectBase qob, boolean resetting) {
-		getGui().openYesNo(Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
-				qob.getTitle(),
+		getGui().openConfirmationModal(List.of(
+						Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
+						qob.getTitle()
+				),
 				() -> ChangeProgressMessage.sendToServer(FTBQuestsClient.getClientPlayerData(), qob,
 						progressChange -> progressChange.setReset(resetting)));
 	}

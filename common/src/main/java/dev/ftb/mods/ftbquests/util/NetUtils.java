@@ -30,11 +30,11 @@ public class NetUtils {
 	}
 
 	public static void writeIcon(FriendlyByteBuf buffer, Icon icon) {
-		buffer.writeUtf(icon.toString());
+		Icon.STREAM_CODEC.encode(buffer, icon);
 	}
 
 	public static Icon readIcon(FriendlyByteBuf buffer) {
-		return Icon.getIcon(buffer.readUtf());
+		return Icon.STREAM_CODEC.decode(buffer);
 	}
 
 	public static void sendToQuestBookEditors(MinecraftServer server, CustomPacketPayload packet) {

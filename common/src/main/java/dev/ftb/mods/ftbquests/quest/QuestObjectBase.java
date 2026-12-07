@@ -406,7 +406,7 @@ public abstract class QuestObjectBase implements Comparable<QuestObjectBase> {
 		if (!getRawTitle().isEmpty()) {
 			cachedTitle = getQuestFile().isServerSide() ?
 					Component.literal(getRawTitle()) :
-					TextUtils.parseRawText(getRawTitle(), holderLookup());
+					TextUtils.parseRawTextAsComponent(getRawTitle(), holderLookup());
 		} else {
 			cachedTitle = getAltTitle();
 		}
