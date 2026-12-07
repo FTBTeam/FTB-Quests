@@ -231,8 +231,8 @@ public class QuestButton extends Button implements QuestPositionableButton {
 					_ -> bulkChangeSize()));
 			contextMenu.add(new ContextMenuItem(Component.translatable("selectServer.delete"),
 					ThemeProperties.DELETE_ICON.get(quest),
-					_ -> questScreen.deleteSelectedObjects())
-					.setYesNoText(Component.translatable("delete_item", Component.translatable("ftbquests.quests").append(" [" + questScreen.selectedObjects.size() + "]"))));
+                    _ -> questScreen.deleteSelectedObjects())
+					.setYesNoText(Component.translatable("delete_item", Component.translatable("ftbquests.quests").append(" [" + questScreen.selectedObjects.size() + "]")), Icons.BIN, Icons.UNDO));
 		}
 
 		contextMenu.add(ContextMenuItem.SEPARATOR);

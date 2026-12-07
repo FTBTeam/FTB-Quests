@@ -149,7 +149,8 @@ public class ChapterImageButton extends Button implements QuestPositionableButto
 					Component.translatable("ftbquests.objects", nSelected) :
 					chapterImage.getTitle()
 			);
-			contextMenu.add(new ContextMenuItem(Component.translatable("selectServer.delete"), ThemeProperties.DELETE_ICON.get(), _ -> handleDeletion()).setYesNoText(yesNo));
+			contextMenu.add(new ContextMenuItem(Component.translatable("selectServer.delete"), ThemeProperties.DELETE_ICON.get(),
+                    _ -> handleDeletion()).setYesNoText(yesNo, Icons.BIN, Icons.UNDO));
 
 			getGui().openContextMenu(contextMenu);
 		} else if (button.isLeft()) {
