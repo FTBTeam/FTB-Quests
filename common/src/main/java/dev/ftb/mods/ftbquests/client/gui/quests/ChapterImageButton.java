@@ -141,7 +141,7 @@ public class ChapterImageButton extends Button implements QuestPositionableButto
 					Component.literal(chapterImage.getImage().toString())
 			);
 			contextMenu.add(new ContextMenuItem(Component.translatable("selectServer.delete"), ThemeProperties.DELETE_ICON.get(),
-					b -> handleDeletion()).setYesNoText(yesNo));
+					b -> handleDeletion()).setYesNoText(yesNo, Icons.BIN, Icons.UNDO));
 
 			getGui().openContextMenu(contextMenu);
 		} else if (button.isLeft()) {

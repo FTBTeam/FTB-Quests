@@ -495,7 +495,7 @@ public class MultilineTextEditorScreen extends BaseScreen {
 
 	private void cancel() {
 		if (!textBox.getText().equals(initialText)) {
-			getGui().openYesNoModal(Component.translatable("ftbquests.gui.confirm_esc"), () -> callback.save(false));
+			getGui().openConfirmationModal(Component.translatable("ftbquests.gui.confirm_esc"), () -> callback.save(false)).withButtonIcons(Icons.BIN, Icons.UNDO);
 		} else {
 			callback.save(false);
 		}
