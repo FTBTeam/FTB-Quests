@@ -41,7 +41,6 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -58,13 +57,13 @@ public class ViewQuestPanel extends ModalPanel {
 	private final QuestScreen questScreen;
 	private Quest quest = null;
 	private Icon icon = Color4I.empty();
-	private Button buttonOpenDependencies;
-	private BlankPanel panelContent;
+    private BlankPanel panelContent;
 	private BlankPanel panelTasks;
 	private BlankPanel panelRewards;
 	private BlankPanel panelText;
 	private TextField titleField;
-	private DependencySidePanel dependencySidePanel;
+	private final DepSidePanel dependencySidePanel;
+	private final DepSidePanel dependentSidePanel;
 	private final List<Pair<Integer,Integer>> pageIndices = new ArrayList<>();
 	private final Long2IntMap currentPages = new Long2IntOpenHashMap();
 	private long lastScrollTime = 0L;
@@ -79,6 +78,9 @@ public class ViewQuestPanel extends ModalPanel {
 		// Supported quest size is up to 8x, so we need to translate at least 8*150 along the +Z axis,
 		//   to ensure the panel renders above any item icons
 		setExtraZlevel(1250);
+
+		dependencySidePanel = new DepSidePanel(this, true);
+		dependentSidePanel = new DepSidePanel(this, false);
 	}
 
 	@Override
@@ -89,7 +91,11 @@ public class ViewQuestPanel extends ModalPanel {
 
 	@Override
 	public boolean checkMouseOver(int mouseX, int mouseY) {
-		return quest != null && super.checkMouseOver(mouseX, mouseY);
+		if (quest == null) return false;
+
+		return dependencySidePanel.checkMouseOver(mouseX, mouseY)
+				|| dependentSidePanel.checkMouseOver(mouseX, mouseY)
+				|| super.checkMouseOver(mouseX, mouseY);
 	}
 
 	public Quest getViewedQuest() {
@@ -154,8 +160,6 @@ public class ViewQuestPanel extends ModalPanel {
 	@Override
 	public void addWidgets() {
 		setPosAndSize(-1, -1, 1, 1);
-
-		dependencySidePanel = new DependencySidePanel(this);
 
 		if (quest == null) {
 			return;
@@ -280,23 +284,13 @@ public class ViewQuestPanel extends ModalPanel {
 			linksButton.setPosAndSize(w - iconSize * 3 - 4, 4, iconSize, iconSize);
 		}
 
-		if (!quest.hasDependencies()) {
-			add(buttonOpenDependencies = new SimpleButton(this, Component.translatable("ftbquests.gui.no_dependencies"), Icon.getIcon(FTBQuestsAPI.MOD_ID + ":textures/gui/arrow_left.png").withTint(borderColor), (widget, button) -> {
-			}));
-		} else {
-			add(buttonOpenDependencies = new SimpleButton(this, Component.translatable("ftbquests.gui.view_dependencies"), Icon.getIcon(FTBQuestsAPI.MOD_ID + ":textures/gui/arrow_left.png").withTint(ThemeProperties.QUEST_VIEW_TITLE.get()), (widget, button) -> showList(quest.streamDependencies().toList(), true)));
-		}
+        Button buttonOpenDependencies = new DepSidePanelToggleButton(true);
+		buttonOpenDependencies.setPos(0, panelContent.posY + 2);
+		add(buttonOpenDependencies);
 
-		Button buttonOpenDependants;
-		if (quest.getDependants().isEmpty()) {
-			add(buttonOpenDependants = new SimpleButton(this, Component.translatable("ftbquests.gui.no_dependants"), Icon.getIcon(FTBQuestsAPI.MOD_ID + ":textures/gui/arrow_right.png").withTint(borderColor), (widget, button) -> {
-			}));
-		} else {
-			add(buttonOpenDependants = new SimpleButton(this, Component.translatable("ftbquests.gui.view_dependants"), Icon.getIcon(FTBQuestsAPI.MOD_ID + ":textures/gui/arrow_right.png").withTint(ThemeProperties.QUEST_VIEW_TITLE.get()), (widget, button) -> showList(quest.getDependants(), false)));
-		}
-
-		buttonOpenDependencies.setPosAndSize(0, panelContent.posY + 2, 13, 13);
-		buttonOpenDependants.setPosAndSize(w - 13, panelContent.posY + 2, 13, 13);
+		Button buttonOpenDependants = new DepSidePanelToggleButton(false);
+		buttonOpenDependants.setPos(w - buttonOpenDependants.getWidth(), buttonOpenDependencies.getPosY());
+		add(buttonOpenDependants);
 
 		TextField textFieldTasks = new TextField(panelContent) {
 			@Override
@@ -414,6 +408,7 @@ public class ViewQuestPanel extends ModalPanel {
 		panelContent.setHeight(height - 17);
 
 		add(dependencySidePanel);
+		add(dependentSidePanel);
 
 		QuestTheme.setFallbackQuestObject(prev);
 	}
@@ -522,56 +517,12 @@ public class ViewQuestPanel extends ModalPanel {
 
 	@Override
 	public void alignWidgets() {
-		dependencySidePanel.alignWidgets();
-	}
-
-	@Override
-	public void tick() {
-		super.tick();
-
-		if (quest != null && quest.hasDependencies() && !questScreen.file.selfTeamData.canStartTasks(quest) && buttonOpenDependencies != null) {
-			float red = Mth.sin((System.currentTimeMillis() % 1200) * (3.1415927f / 1200f));
-			Color4I col = Color4I.rgb((int) (red * 127 + 63), 0, 0);
-			buttonOpenDependencies.setIcon(Icon.getIcon(FTBQuestsAPI.MOD_ID + ":textures/gui/arrow_left.png").withTint(col));
-		}
+		if (dependencySidePanel != null) dependencySidePanel.alignWidgets();
+		if (dependentSidePanel != null) dependentSidePanel.alignWidgets();
 	}
 
 	private void syncQuestToServer() {
 		NetworkManager.sendToServer(EditObjectMessage.forQuestObject(quest));
-	}
-
-	private void showList(Collection<QuestObject> c, boolean dependencies) {
-		int hidden = 0;
-		List<ContextMenuItem> contextMenu = new ArrayList<>();
-
-		if (dependencies && quest.getMinRequiredDependencies() > 0) {
-			contextMenu.add(new ContextMenuItem(
-					Component.translatable("ftbquests.quest.min_required_header", quest.getMinRequiredDependencies())
-							.withStyle(ChatFormatting.UNDERLINE), Color4I.empty(), null).setEnabled(false)
-			);
-		}
-
-		for (QuestObject object : c) {
-			if (questScreen.file.canEdit() || object.isSearchable(questScreen.file.selfTeamData)) {
-				MutableComponent title = object.getMutableTitle();
-				if (object.getQuestChapter() != null && object.getQuestChapter() != quest.getQuestChapter()) {
-					Component suffix = Component.literal(" [").append(object.getQuestChapter().getTitle()).append("]").withStyle(ChatFormatting.GRAY);
-					title.append(suffix);
-				}
-				contextMenu.add(new ContextMenuItem(title, Color4I.empty(), button -> questScreen.open(object, true)));
-			} else {
-				hidden++;
-			}
-		}
-
-		if (hidden > 0) {
-			MutableComponent prefix = hidden == c.size() ? Component.empty() : Component.literal("+ ");
-			contextMenu.add(new ContextMenuItem(
-					prefix.append(Component.translatable("ftbquests.quest.hidden_quests_footer", hidden)), Color4I.empty(), null).setEnabled(false)
-			);
-		}
-
-		getGui().openContextMenu(contextMenu);
 	}
 
 	@Override
@@ -949,6 +900,75 @@ public class ViewQuestPanel extends ModalPanel {
 			super(panel);
 			addFlags(Theme.CENTERED | Theme.CENTERED_V);
 			setText(text);
+		}
+	}
+
+	private class DepSidePanelToggleButton extends SimpleButton {
+		private static final Icon LEFT = Icon.getIcon(FTBQuestsAPI.rl("textures/gui/arrow_left.png"));
+		private static final Icon RIGHT = Icon.getIcon(FTBQuestsAPI.rl("textures/gui/arrow_right.png"));
+		private static final Icon ALERT = Icon.getIcon(FTBQuestsAPI.rl("textures/gui/alert.png"));
+
+		private final boolean leftSide;
+		private final int uncompletedDeps;
+
+		public DepSidePanelToggleButton(boolean leftSide) {
+			super(ViewQuestPanel.this, Component.empty(), Icon.empty(), (b, mb) -> {});
+
+			this.leftSide = leftSide;
+
+			setSize(13, 13);
+			updateIcon();
+
+			uncompletedDeps = getDepPanel().uncompletedQuestCount();
+		}
+
+		@Override
+		public Component getTitle() {
+			var d = getDepPanel();
+			if (leftSide) {
+				return Component.translatable(d.isEmpty() ? "ftbquests.gui.no_dependencies" : "ftbquests.gui.view_dependencies");
+			} else {
+				return Component.translatable(d.isEmpty() ? "ftbquests.gui.no_dependants" : "ftbquests.gui.view_dependants");
+			}
+		}
+
+		private DepSidePanel getDepPanel() {
+			return leftSide ? dependencySidePanel : dependentSidePanel;
+		}
+
+		@Override
+		public void onClicked(MouseButton button) {
+			DepSidePanel depPanel = getDepPanel();
+			if (!depPanel.isEmpty()) {
+				depPanel.toggle();
+				updateIcon();
+			}
+		}
+
+		private void updateIcon() {
+			DepSidePanel depSidePanel = getDepPanel();
+			Icon icon = leftSide == depSidePanel.isOpen() ? RIGHT : LEFT;
+			if (depSidePanel.isEmpty()) {
+				icon = icon.withTint(Color4I.GRAY);
+			}
+			setIcon(icon);
+		}
+
+		@Override
+		public void drawIcon(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+			super.drawIcon(graphics, theme, x, y, w, h);
+
+			if (leftSide && uncompletedDeps > 0) {
+				ALERT.draw(graphics, x + w - 6, y, 6, 6);
+			}
+		}
+
+		@Override
+		public void addMouseOverText(TooltipList list) {
+			super.addMouseOverText(list);
+			if (leftSide && uncompletedDeps > 0) {
+				list.add(Component.translatable("ftbquests.dependencies.show.uncompleted", uncompletedDeps).withStyle(ChatFormatting.GOLD));
+			}
 		}
 	}
 }
