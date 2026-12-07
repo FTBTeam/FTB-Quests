@@ -74,6 +74,7 @@ public class QuestScreen extends BaseScreen {
 	public final OtherButtonsPanelBottom otherButtonsBottomPanel;
 	public final OtherButtonsPanelTop otherButtonsTopPanel;
 	public final ViewQuestPanel viewQuestPanel;
+	final PinnedQuestsWidget pinnedQuestsWidget;
 
 	public QuestScreen(ClientQuestFile clientQuestFile, @Nullable PersistedData persistedData) {
 		file = clientQuestFile;
@@ -87,6 +88,7 @@ public class QuestScreen extends BaseScreen {
 		otherButtonsBottomPanel = new OtherButtonsPanelBottom(this);
 		otherButtonsTopPanel = new OtherButtonsPanelTop(this);
 		viewQuestPanel = new ViewQuestPanel(this);
+		pinnedQuestsWidget = new PinnedQuestsWidget(this);
 
 		// defer restoring data till the first tick; things like scroll pos etc. are dependent
 		// on all the widgets being present
@@ -138,6 +140,7 @@ public class QuestScreen extends BaseScreen {
 		add(expandChaptersButton);
 		add(otherButtonsBottomPanel);
 		add(otherButtonsTopPanel);
+		add(pinnedQuestsWidget);
 	}
 
 	@Override
