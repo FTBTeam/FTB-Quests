@@ -1,7 +1,5 @@
 package dev.ftb.mods.ftbquests.client.gui.quests;
 
-import com.mojang.datafixers.util.Pair;
-import dev.architectury.networking.NetworkManager;
 import dev.ftb.mods.ftblibrary.config.ConfigGroup;
 import dev.ftb.mods.ftblibrary.config.ListConfig;
 import dev.ftb.mods.ftblibrary.config.StringConfig;
@@ -36,6 +34,8 @@ import dev.ftb.mods.ftbquests.quest.theme.property.ThemeProperties;
 import dev.ftb.mods.ftbquests.quest.translation.TranslationKey;
 import dev.ftb.mods.ftbquests.util.TextUtils;
 import dev.ftb.mods.ftbquests.util.component.PageBreakContentLine;
+import com.mojang.datafixers.util.Pair;
+import dev.architectury.networking.NetworkManager;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.ChatFormatting;
@@ -956,7 +956,11 @@ public class ViewQuestPanel extends ModalPanel {
 
 		@Override
 		public void drawIcon(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-			super.drawIcon(graphics, theme, x, y, w, h);
+			boolean requiresVisualShift = getDepPanel().isOpen();
+
+			// Hacks to make the icon draw in the same place on the left and right. Ideally this should be fixed by
+			// drawing the icon slightly shifted
+			super.drawIcon(graphics, theme, x + (requiresVisualShift ? 4 * (!leftSide ? -1 : 1) : 0), y, w, h);
 
 			if (leftSide && uncompletedDeps > 0) {
 				ALERT.draw(graphics, x + w - 6, y, 6, 6);
