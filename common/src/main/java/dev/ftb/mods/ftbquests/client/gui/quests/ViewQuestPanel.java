@@ -982,6 +982,11 @@ public class ViewQuestPanel extends ModalPanel {
 		@Override
 		public void drawIcon(GuiGraphicsExtractor graphics, Theme theme, int x, int y, int w, int h) {
 			super.drawIcon(graphics, theme, x, y, w, h);
+			boolean requiresVisualShift = getDepPanel().isOpen();
+
+			// Hacks to make the icon draw in the same place on the left and right. Ideally this should be fixed by
+			// drawing the icon slightly shifted
+			super.drawIcon(graphics, theme, x + (requiresVisualShift ? 4 * (!leftSide ? -1 : 1) : 0), y, w, h);
 
 			if (leftSide && uncompletedDeps > 0) {
 				IconHelper.renderIcon(ALERT, graphics, x + w - 6, y, 6, 6);
