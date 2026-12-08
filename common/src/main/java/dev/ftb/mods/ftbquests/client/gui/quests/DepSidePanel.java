@@ -105,6 +105,10 @@ public class DepSidePanel extends Panel {
 
     @Override
     public boolean checkMouseOver(int mouseX, int mouseY) {
+        if (!isOpen) {
+            return false;
+        }
+
         var ax = getX();
         var ay = getY();
         return mouseX >= ax && mouseY >= ay && mouseX < ax + width && mouseY < ay + height;
