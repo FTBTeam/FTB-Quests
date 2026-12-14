@@ -397,9 +397,8 @@ public class ViewQuestPanel extends ModalPanel {
 		}
 
 		if (panelText.getWidgets().isEmpty()) {
-			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(w2, 0, 1, h + 40));
 			panelText.setHeight(0);
-			setHeight(Math.min(panelContent.getContentHeight(), parent.height - 10));
+			setHeight(Math.min(Math.max(panelContent.getContentHeight(), h + 40), parent.height - 10));
 		} else {
 			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(w2, 0, 1, 16 + h + 6));
 			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(1, 16 + h + 6, w - 2, 1));
@@ -413,6 +412,11 @@ public class ViewQuestPanel extends ModalPanel {
 
 		setPos((parent.width - width) / 2, (parent.height - height) / 2);
 		panelContent.setHeight(height - 17);
+
+		if (panelText.getWidgets().isEmpty()) {
+			// vertical divider must fit within panelContent, or the panel becomes (slightly) scrollable
+			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(w2, 0, 1, panelContent.height));
+		}
 
 		add(dependencySidePanel);
 		add(dependentSidePanel);
@@ -785,7 +789,7 @@ public class ViewQuestPanel extends ModalPanel {
 	public boolean mouseScrolled(double mouseX, double mouseY, double xDelta, double yDelta) {
 		long now = System.currentTimeMillis();
 
-		if (super.mouseScrolled(mouseX, mouseY, xDelta, yDelta)) {
+		if (panelContent.mouseScrolled(mouseX, mouseY, xDelta, yDelta)) {
 			lastScrollTime = now;
 			return true;
 		}
