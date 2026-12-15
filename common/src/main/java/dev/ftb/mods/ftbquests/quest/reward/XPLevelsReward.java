@@ -81,6 +81,6 @@ public class XPLevelsReward extends Reward {
 
 	@Override
 	public String getButtonText() {
-		return "+" + xpLevels;
+		return "+" + xpLevels + "L";
 	}
 }
