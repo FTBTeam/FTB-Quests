@@ -187,7 +187,8 @@ public class QuestScreen extends BaseScreen {
 
 	private void storeScrollPos() {
 		if (selectedChapter != null) {
-			lastScrollPos.put(selectedChapter.getId(), DoubleDoublePair.of(questPanel.centerQuestX, questPanel.centerQuestY));
+            //noinspection SuspiciousNameCombination
+            lastScrollPos.put(selectedChapter.getId(), DoubleDoublePair.of(questPanel.centerQuestX, questPanel.centerQuestY));
 		}
 	}
 
@@ -319,7 +320,8 @@ public class QuestScreen extends BaseScreen {
 		}
 
 		if (object instanceof RandomReward rr && !QuestObjectBase.isNull(rr.getTable())) {
-			contextMenu.add(new ContextMenuItem(Component.translatable("ftbquests.reward_table.edit"),
+            //noinspection DataFlowIssue
+            contextMenu.add(new ContextMenuItem(Component.translatable("ftbquests.reward_table.edit"),
 					ThemeProperties.EDIT_ICON.get(),
 					_ -> rr.getTable().onEditButtonClicked(gui))
 			);
@@ -342,28 +344,29 @@ public class QuestScreen extends BaseScreen {
 			if (file.selfTeamData.isStarted(qo)) {
 				contextMenu.add(new TooltipContextMenuItem(Component.translatable("ftbquests.gui.reset_progress"),
 						ThemeProperties.UNDO_ICON.get(),
-						_ -> handleProgressChange(object, true),
+						_ -> handleProgressChange(qo, true),
 						FTBQuestsKeyMappings.KEY_GUI_RESET_OBJ
 				).setYesNoText(Component.translatable("ftbquests.gui.reset_progress_q"), Icons.BIN, Icons.UNDO));
 			}
 			if (!file.selfTeamData.isCompleted(qo)) {
 				contextMenu.add(new TooltipContextMenuItem(Component.translatable("ftbquests.gui.complete_instantly"),
 						ThemeProperties.CHECK_ICON.get(),
-						_ -> handleProgressChange(object, false),
+						_ -> handleProgressChange(qo, false),
 						FTBQuestsKeyMappings.KEY_GUI_COMPLETE_OBJ
 				).setYesNoText(Component.translatable("ftbquests.gui.complete_instantly_q"), Icons.BIN, Icons.UNDO));
 			}
 		}
 
 		if (selectedChapter != null) {
+			final var sel = selectedChapter;
 			if (selectedChapter.isAutofocus(object.id)) {
 				contextMenu.add(new ContextMenuItem(Component.translatable("ftbquests.gui.clear_autofocused"),
 						Icons.MARKER,
-						_ -> setAutofocusedId(selectedChapter,0L)));
+						_ -> setAutofocusedId(sel,0L)));
 			} else if (object instanceof Quest || object instanceof QuestLink) {
 				contextMenu.add(new ContextMenuItem(Component.translatable("ftbquests.gui.set_autofocused"),
 						Icons.MARKER,
-						_ -> setAutofocusedId(selectedChapter, object.id)));
+						_ -> setAutofocusedId(sel, object.id)));
 			}
 		}
 
@@ -595,6 +598,10 @@ public class QuestScreen extends BaseScreen {
 	}
 
 	private Optional<Movable> getHoveredObject() {
+		if (questPanel.mouseOverQuest != null) {
+			return Optional.of(questPanel.mouseOverQuest.moveAndDeleteFocus());
+		}
+
 		return questPanel.getWidgets().stream()
 				.filter(w -> w instanceof QuestPositionableButton && w.isMouseOver())
 				.map(w -> ((QuestPositionableButton) w).moveAndDeleteFocus())
@@ -771,12 +778,17 @@ public class QuestScreen extends BaseScreen {
 		}
 	}
 
-	private void handleProgressChange(QuestObjectBase qob, boolean resetting) {
+	private void handleProgressChange(QuestObject qo, boolean resetting) {
+		int progress = file.selfTeamData.getRelativeProgress(qo);
+		if (resetting && progress == 0 || !resetting && progress == 100) {
+			return;
+		}
+
 		getGui().openConfirmationModal(List.of(
 						Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
-						qob.getTitle()
+						qo.getTitle()
 				),
-				() -> ChangeProgressMessage.sendToServer(FTBQuestsClient.getClientPlayerData(), qob,
+				() -> ChangeProgressMessage.sendToServer(FTBQuestsClient.getClientPlayerData(), qo,
 						progressChange -> progressChange.setReset(resetting)));
 	}
 
