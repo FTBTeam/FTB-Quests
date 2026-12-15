@@ -279,7 +279,14 @@ public class QuestPanel extends Panel {
 				DependencyLineSettings ourSettings = qb.getDependencyLineSettings();
 				for (QuestButton button : qb.getDependencies().values()) {
 					DependencyLineSettings theirSettings = button.getDependencyLineSettings();
-					if (button.shouldDraw() && button.quest != selectedQuest && qb.quest != selectedQuest && !theirSettings.shouldHideDependentLines() && !ourSettings.shouldHideDependencyLines(button.quest)) {
+					if (button.shouldDraw()
+							&& button.quest != selectedQuest
+							&& qb.quest != selectedQuest
+							&& !button.isMouseOver()
+							&& !qb.isMouseOver()
+							&& !theirSettings.shouldHideDependentLines()
+							&& !ourSettings.shouldHideDependencyLines(button.quest))
+					{
 						renderConnection(graphics, dependencyLineTexture, qb, button, graphics.pose(), lineWidth,
 								c.redi(), c.greeni(), c.bluei(), c.alphai(), c.alphai(),
 								mu);
