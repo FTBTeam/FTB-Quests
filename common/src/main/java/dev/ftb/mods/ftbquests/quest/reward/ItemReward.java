@@ -73,7 +73,7 @@ public class ItemReward extends Reward {
 		super.writeData(json, provider);
 
 		if (!item.isEmpty()) Json5Util.store(json, holderLookup(), "item", ItemStack.CODEC, item);
-		if (count > 1) json.addProperty("count", count);
+		json.addProperty("count", count);
 		if (randomBonus > 0) json.addProperty("random_bonus", randomBonus);
 		if (onlyOne) json.addProperty("only_one", true);
 	}
@@ -83,7 +83,11 @@ public class ItemReward extends Reward {
 		super.readData(json, provider);
 
 		item = itemOrMissingFromJson(Json5Util.getJson5Object(json, "item").orElse(new Json5Object()), provider);
-		count = Mth.clamp(Json5Util.getInt(json,"count").orElse(1), 1, MAX_COUNT);
+		count = Mth.clamp(Json5Util.getInt(json,"count").orElse(0), 0, MAX_COUNT);
+		// Count in the itemstack is _ignored_. Only reason to use an itemstack instead of a plain item
+		// is to store data components, if any.
+		// Only the ItemReward#count field is important. If it's 0, take it from the itemstack, and reset
+		// the itemstack count to 1.
 		if (count == 0) {
 			count = item.getCount();
 			item.setCount(1);

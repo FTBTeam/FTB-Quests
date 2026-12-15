@@ -61,10 +61,13 @@ public class RewardButton extends Button {
 		questScreen.addInfoTooltip(list, reward);
 
 		if (reward.addTitleInMouseOverText()) {
-			if (reward instanceof ItemReward itemReward) {
+			if (reward instanceof ItemReward itemReward && reward.getRawTitle().isEmpty()) {
 				TooltipFlag.Default flag = Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL;
-				itemReward.getItem().getTooltipLines(Item.TooltipContext.of(ClientUtils.getClientLevel()), ClientUtils.getClientPlayer(), flag)
-						.forEach(list::add);
+				List<Component> l = itemReward.getItem().getTooltipLines(Item.TooltipContext.of(ClientUtils.getClientLevel()), ClientUtils.getClientPlayer(), flag);
+				if (itemReward.getCount() > 1 && !l.isEmpty()) {
+					l.set(0, Component.literal(itemReward.getCount() + " x ").append(itemReward.getItem().copyWithCount(itemReward.getCount()).getHoverName()));
+				}
+				list.addAll(l);
 			} else {
 				list.add(getTitle());
 			}
@@ -118,17 +121,17 @@ public class RewardButton extends Button {
 			} else if (ClientQuestFile.exists()) {
 				boolean canClick = questScreen.file.selfTeamData.getClaimType(ClientUtils.getClientPlayer().getUUID(), reward).canClaim();
 				reward.onButtonClicked(this, canClick);
-            }
+			}
 		} else if (button.isRight() && ClientQuestFile.exists() && ClientQuestFile.getInstance().canEdit()) {
 			playClickSound();
 
 			ContextMenuBuilder builder = ContextMenuBuilder.create(reward, questScreen, this);
 
 			builder.insertAtTop(List.of(new ContextMenuItem(Component.translatable("ftbquests.gui.move_left"), Icons.LEFT,
-                    _ -> Play2ServerNetworking.send(new ReorderItemMessage(reward.getId(), QuestObjectType.REWARD, false))
+					_ -> Play2ServerNetworking.send(new ReorderItemMessage(reward.getId(), QuestObjectType.REWARD, false))
 			)));
 			builder.insertAtTop(List.of(new ContextMenuItem(Component.translatable("ftbquests.gui.move_right"), Icons.RIGHT,
-                    _ -> Play2ServerNetworking.send(new ReorderItemMessage(reward.getId(), QuestObjectType.REWARD, true))
+					_ -> Play2ServerNetworking.send(new ReorderItemMessage(reward.getId(), QuestObjectType.REWARD, true))
 			)));
 
 			builder.openContextMenu(getGui());
@@ -176,7 +179,6 @@ public class RewardButton extends Button {
 
 		if (!completed) {
 			String s = reward.getButtonText();
-
 			if (!s.isEmpty()) {
 				poseStack.pushMatrix();
 				poseStack.translate((float) (x + 19 - theme.getStringWidth(s) / 2D), y + 15);
