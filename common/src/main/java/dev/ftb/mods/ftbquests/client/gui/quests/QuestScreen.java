@@ -344,14 +344,14 @@ public class QuestScreen extends BaseScreen {
 			if (file.selfTeamData.isStarted(qo)) {
 				contextMenu.add(new TooltipContextMenuItem(Component.translatable("ftbquests.gui.reset_progress"),
 						ThemeProperties.UNDO_ICON.get(),
-						_ -> handleProgressChange(qo, true),
+						_ -> sendProgressChange(qo, true),
 						FTBQuestsKeyMappings.KEY_GUI_RESET_OBJ
 				).setYesNoText(Component.translatable("ftbquests.gui.reset_progress_q"), Icons.BIN, Icons.UNDO));
 			}
 			if (!file.selfTeamData.isCompleted(qo)) {
 				contextMenu.add(new TooltipContextMenuItem(Component.translatable("ftbquests.gui.complete_instantly"),
 						ThemeProperties.CHECK_ICON.get(),
-						_ -> handleProgressChange(qo, false),
+						_ -> sendProgressChange(qo, false),
 						FTBQuestsKeyMappings.KEY_GUI_COMPLETE_OBJ
 				).setYesNoText(Component.translatable("ftbquests.gui.complete_instantly_q"), Icons.BIN, Icons.UNDO));
 			}
@@ -788,8 +788,12 @@ public class QuestScreen extends BaseScreen {
 						Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
 						qo.getTitle()
 				),
-				() -> ChangeProgressMessage.sendToServer(FTBQuestsClient.getClientPlayerData(), qo,
-						progressChange -> progressChange.setReset(resetting)));
+				() -> sendProgressChange(qo, resetting));
+	}
+
+	private void sendProgressChange(QuestObject qo, boolean resetting) {
+		ChangeProgressMessage.sendToServer(FTBQuestsClient.getClientPlayerData(), qo,
+				progressChange -> progressChange.setReset(resetting));
 	}
 
 	private boolean cycleChapter(int offset) {
