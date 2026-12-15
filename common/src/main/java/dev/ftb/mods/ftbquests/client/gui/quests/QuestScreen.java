@@ -578,6 +578,9 @@ public class QuestScreen extends BaseScreen {
 	}
 
 	private Optional<Movable> getHoveredObject() {
+		if (questPanel.mouseOverQuest != null) {
+			return Optional.of(questPanel.mouseOverQuest.moveAndDeleteFocus());
+		}
 		return questPanel.getWidgets().stream()
 				.filter(w -> w instanceof QuestPositionableButton && w.isMouseOver())
 				.map(w -> ((QuestPositionableButton) w).moveAndDeleteFocus())
@@ -735,18 +738,22 @@ public class QuestScreen extends BaseScreen {
 	}
 
 	private void handleProgressChange(Movable movable, boolean resetting) {
-		QuestObject qob = file.get(movable.getMovableID());
-		if (qob != null) {
-			handleProgressChange(qob, resetting);
+		if (file.get(movable.getMovableID()) instanceof QuestObject qo) {
+			handleProgressChange(qo, resetting);
 		}
 	}
 
-	private void handleProgressChange(QuestObjectBase qob, boolean resetting) {
+	private void handleProgressChange(QuestObject qo, boolean resetting) {
+		int progress = file.selfTeamData.getRelativeProgress(qo);
+		if (resetting && progress == 0 || !resetting && progress == 100) {
+			return;
+		}
+
 		getGui().openConfirmationModal(List.of(
 						Component.translatable(resetting ? "ftbquests.gui.reset_progress_q" : "ftbquests.gui.complete_instantly_q"),
-						qob.getTitle()
+						qo.getTitle()
 				),
-				() -> ChangeProgressMessage.sendToServer(FTBQuestsClient.getClientPlayerData(), qob,
+				() -> ChangeProgressMessage.sendToServer(file.selfTeamData, qo,
 						progressChange -> progressChange.setReset(resetting)));
 	}
 
