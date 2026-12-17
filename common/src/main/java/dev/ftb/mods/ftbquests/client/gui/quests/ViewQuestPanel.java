@@ -768,7 +768,11 @@ public class ViewQuestPanel extends ModalPanel {
 	public boolean mouseScrolled(double mouseX, double mouseY, double xDelta, double yDelta) {
 		long now = System.currentTimeMillis();
 
-		if (panelContent.mouseScrolled(mouseX, mouseY, xDelta, yDelta)) {
+		// forward to the side panels and the content panel only (not to this panel itself, which
+		// must not scroll); the side panels can be taller than the screen and need to scroll
+		if (dependencySidePanel.isEnabled() && dependencySidePanel.mouseScrolled(mouseX, mouseY, xDelta, yDelta)
+				|| dependentSidePanel.isEnabled() && dependentSidePanel.mouseScrolled(mouseX, mouseY, xDelta, yDelta)
+				|| panelContent.mouseScrolled(mouseX, mouseY, xDelta, yDelta)) {
 			lastScrollTime = now;
 			return true;
 		}
