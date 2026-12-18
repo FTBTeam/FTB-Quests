@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 * Fixed Alt+C & Alt+R (complete/reset quest) keys not working if hovering a quest that is over an image
-* Fixed unwanted scrolling behaviour for quest view panel (shift & mouse wheel causing sideways scrolling)
+* Fixed unwanted scrolling behaviour for quest view panel
+  * Shift & mouse wheel causing sideways scrolling, and very tall side panels didn't scroll properly
 
 ## [2101.1.41]
 
