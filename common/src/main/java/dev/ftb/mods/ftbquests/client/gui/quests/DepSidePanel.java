@@ -42,6 +42,9 @@ public class DepSidePanel extends Panel {
 
         // width is decided explicitly in alignWidgets(); height follows content
         setFitContent(false, true);
+        // when taller than the screen, the panel is capped (see alignWidgets) and scrolls its content itself
+        setOnlyRenderWidgetsInside(true);
+        setOnlyInteractWithWidgetsInside(true);
     }
 
     @Override
@@ -125,9 +128,16 @@ public class DepSidePanel extends Panel {
         int max = Math.max(MIN_WIDTH, parent.getX() - 5);
         setWidth(Math.clamp(preferredWidth(), MIN_WIDTH, max));
         // relative to the view quest panel; right edge pinned beside it
+        int screenHeight = parent.getParent().getHeight();
+        setLayoutHints(LayoutHints.DEFAULT.withMaxSize(LayoutHints.UNBOUNDED, Math.max(0, screenHeight - 10)));
         setPos(dependencies ? -(width + 2) : parent.getWidth() + 2, 0);
 
         super.alignWidgets();
+
+        // keep the whole panel on screen, scrolling its content if it doesn't fit
+        int minY = 5 - parent.getY();
+        int maxY = screenHeight - 5 - height - parent.getY();
+        setY(Math.clamp(0, minY, Math.max(minY, maxY)));
     }
 
     private int preferredWidth() {
@@ -159,10 +169,9 @@ public class DepSidePanel extends Panel {
     }
 
     @Override
-    public void draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
-        super.draw(graphics, theme, x, y, w, h);
-
-        ThemeProperties.QUEST_VIEW_BORDER.get().draw(graphics, getX(), getY() + getWidgets().getFirst().getHeight() + 4, getWidth(), 1);
+    public void drawOffsetBackground(GuiGraphics graphics, Theme theme, int x, int y, int w, int h) {
+        // drawn with the scroll offset applied, so the separator scrolls along with the widgets
+        ThemeProperties.QUEST_VIEW_BORDER.get().draw(graphics, x, y + getWidgets().getFirst().getHeight() + 4, w, 1);
     }
 
     public boolean isOpen() {

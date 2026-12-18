@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2101.1.42]
+
+### Fixed
+* Fixed Alt+C & Alt+R (complete/reset quest) keys not working if hovering a quest that is over an image
+* Fixed unwanted scrolling behaviour for quest view panel
+  * Shift & mouse wheel causing sideways scrolling, and very tall side panels didn't scroll properly
+
 ## [2101.1.41]
 
 Please also see the changelogs from [2101.1.40](https://github.com/FTBTeam/FTB-Quests/blob/v2101.1.40/CHANGELOG.md#2101140) as they contain the majority of the important changes
